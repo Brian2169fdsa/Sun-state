@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sunstate Medical Transport — AI Operations Suite | Skillset Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #F8F9FB; }
+  ::-webkit-scrollbar-thumb { background: #E2E5EA; border-radius: 2px; }
+  body { font-family: 'DM Sans', 'Helvetica Neue', sans-serif; background: #FFFFFF; color: #1A1A2E; }
+  @keyframes floatUp { 0%{opacity:0;transform:translateY(0) scale(1)}10%{opacity:.2}90%{opacity:0}100%{opacity:0;transform:translateY(-800px) scale(0)} }
+  @keyframes pulseGlow { 0%,100%{box-shadow:0 0 15px rgba(74,143,214,.06)}50%{box-shadow:0 0 30px rgba(74,143,214,.18)} }
+  @keyframes slideIn { from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)} }
+  @keyframes dataFlow { 0%{background-position:0% 50%}100%{background-position:200% 50%} }
+  @keyframes pulseDot { 0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.4);opacity:1} }
+  @keyframes fadeIn { from{opacity:0}to{opacity:1} }
+  textarea:focus, input:focus { outline: none; border-color: #4A8FD6 !important; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+const e = React.createElement;
+const { useState, useEffect, useRef } = React;
+
+const C = {
+  accent:"#4A8FD6",accentDim:"rgba(74,143,214,0.07)",bg:"#FFFFFF",
+  surface:"#F8F9FB",surface2:"#F0F2F5",border:"#E2E5EA",
+  text:"#1A1A2E",textDim:"#8890A0",textMid:"#5A6070",
+  success:"#22A860",warning:"#E5A200",danger:"#E04848",
+  logo:"#2A2A3E",purple:"#7C5CFC",orange:"#E8723A",teal:"#1AA8A8",
+};
+const mono = "'JetBrains Mono', monospace";
+
+function getDefaultData() {
+  return {
+    clientName:"Sunstate Medical Transport", solutionName:"AI Operations Suite", version:"1.0",
+    stack:"GPT-4.1 + Make.com + Retell AI", confidentialLine:"Prepared for Sunstate Medical Transport",
+    systemPromptText:`You are a Volume Monitoring Analyst for Sunstate Medical Transport, a non-emergency medical transport (NEMT) company in Arizona. Your job is to analyze weekly trip volume data from partner facilities and identify concerning trends.\n\nYou will receive a JSON object containing a table of facility names, types, and weekly trip counts over the past 8 weeks.\n\n1. DATA INTEGRITY: Only use the numbers provided in the input data. Do NOT make up facility names, trip counts, or percentages. Every number in the report must trace back to the spreadsheet.\n\n2. SEVERITY THRESHOLDS: For each facility, calculate overall trend direction and classify:\n  * CRITICAL (red): >30% overall decline OR >40% drop in last 2 weeks\n  * WARNING (yellow): 15-30% overall decline OR 20-40% drop in last 2 weeks\n  * WATCH (blue): 5-15% decline\n  * STABLE/GROWING (green): No significant decline\n\n3. REPORT FORMAT: Produce an HTML email body (no <html>, <head>, or <body> tags — just inner content) with inline CSS styles. Include: header, summary line, executive summary, flagged facilities table, stable accounts section, footer.\n\n4. BRAND COMPLIANCE: Use Sunstate brand colors: dark navy (#1a2744), sky blue (#4a90d9), white backgrounds, clean sans-serif fonts.\n\n5. ACTIONABLE RECOMMENDATIONS: For each flagged facility, suggest specific next steps (e.g., 'Schedule account review call this week', 'Check if facility changed transport provider', 'Monitor — may be seasonal').\n\n6. SORT BY SEVERITY: Always sort flagged facilities by severity — CRITICAL first, then WARNING, then WATCH. Include columns: Facility Name, Type, Week 1 Volume, Week 8 Volume, % Change, Severity, Recommended Action.`,
+    scopeIn:[
+      "Secure Data Connection: centralized data bucket (accounts, calls, dispatch) with search + ask functionality",
+      "Volume Monitoring Alerts: weekly AI analysis of facility trip volumes with severity-based flagging and executive email reports",
+      "Call-Ahead Agent: AI-powered outbound patient confirmation calls via Retell AI with trip detail retrieval from Google Sheets",
+      "Facility trend detection: classify accounts as Critical, Warning, Watch, or Stable based on 8-week rolling data",
+      "Automated email delivery: branded HTML alert reports sent to leadership with recommended actions per flagged account",
+      "Human-in-the-loop: leadership reviews alerts and decides follow-up actions — AI flags, humans act",
+    ],
+    scopeOut:[
+      "Dispatch intelligence or scheduling automation (Phase 2 candidate)",
+      "Trip intake validation or error correction (Phase 2 candidate)",
+      "CRM or relationship memory system (Phase 2 candidate)",
+      "Driver routing or fleet optimization",
+      "Payroll, workforce performance, or overtime analytics",
+      "Integration with dispatch software beyond read-only data pulls",
+    ],
+    calloutTitle:"Connects to Existing Google Sheets — No System Migration Required",
+    calloutBody:"Trip data, facility volumes, and patient schedules stay in the Google Sheets your team already uses. The system reads from those sheets directly via Make.com's Google Sheets API module. No new software to learn, no data migration required.",
+    accounts:[
+      {name:"OpenAI (GPT-4.1 API)",setup:"Create account at platform.openai.com. Generate API key. Fund ~$20 initial credits.",connection:"Make.com OpenAI module with API key",icon:"🧠",color:C.purple},
+      {name:"Make.com",setup:"Core plan ($10.99/mo). 10,000 operations. Assign to Sunstate team workspace.",connection:"Orchestration platform — no separate connection needed",icon:"⚙️",color:C.accent},
+      {name:"Google Sheets",setup:"Existing Sunstate tracking sheets. Service account or OAuth connection for Make.com.",connection:"Google Sheets app → OAuth or service account",icon:"📊",color:C.success},
+      {name:"Microsoft 365 Email",setup:"Existing M365 instance. Confirm Outlook connection for automated email delivery.",connection:"Microsoft Email app → OAuth",icon:"📧",color:C.accent},
+      {name:"Retell AI",setup:"Create account at retellai.com. Configure outbound agent. Provision phone number (+18668469080).",connection:"HTTP module → Bearer token auth to Retell API",icon:"📞",color:C.orange},
+    ],
+    spFolders:[
+      {content:"Facility volume tracking",find:"Weekly trip counts per facility (8-week rolling window) in Google Sheets",variable:"SS_VOLUME_SHEET_ID",color:C.accent},
+      {content:"Trip schedule data",find:"Patient trip details — name, pickup time, facility, destination, driver",variable:"SS_TRIPS_SHEET_ID",color:C.purple},
+      {content:"Retell AI agent config",find:"Outbound agent ID and phone number for call-ahead confirmation",variable:"SS_RETELL_AGENT_ID",color:C.orange},
+      {content:"Alert recipients",find:"Email addresses for volume alert delivery (owner, ops lead)",variable:"SS_ALERT_RECIPIENTS",color:C.success},
+    ],
+    trainingRows:[
+      {num:1,name:"Data Connection Setup",type:"Knowledge",tools:"Google Sheets, Make.com",trigger:"Initial build — maintained centrally by ManageAI.",inputs:"Facility account data, dispatch records, call logs, driver info, standard operating procedures. All existing data sources mapped during discovery.",outputs:"A secure, searchable knowledge layer that gives future AI skillsets company-specific context. Foundation for all Phase 1 and Phase 2 AI capabilities.",typeColor:C.purple},
+      {num:2,name:"Pull Facility Volume Data",type:"Workflow",tools:"Google Sheets, Make.com",trigger:"Scheduled weekly (or on-demand via Start Scenario).",inputs:"Google Sheets API call to volume tracking spreadsheet. Pulls 8 weeks of trip data across all 12+ partner facilities (Sheet1!A1:J13).",outputs:"Raw JSON table of facility names, types, and weekly trip counts ready for AI analysis.",typeColor:C.accent},
+      {num:3,name:"AI Volume Trend Analysis",type:"Workflow",tools:"OpenAI (GPT-4.1), Make.com",trigger:"Volume data successfully retrieved from Google Sheets.",inputs:"Raw volume JSON from Google Sheets. System prompt with severity thresholds (Critical >30% decline, Warning 15-30%, Watch 5-15%). Brand colors and report format instructions. Temperature 0.3, max_tokens 4096.",outputs:"Complete HTML email body with executive summary, severity-sorted facility table, recommended actions per flagged account, and stable accounts summary.",typeColor:C.accent},
+      {num:4,name:"Volume Alert Email Delivery",type:"Workflow",tools:"Microsoft 365 Email, Make.com",trigger:"HTML alert report generated by OpenAI.",inputs:"HTML email body from GPT-4.1. Subject line template with date stamp. Recipient list (brian@manageai.io, dave@manageai.io). High importance flag.",outputs:"Branded volume alert email delivered to leadership inbox. Flagged accounts sorted by severity with 48-hour action window.",typeColor:C.accent},
+      {num:5,name:"Retrieve Patient Trip Details",type:"Workflow",tools:"Google Sheets, Make.com",trigger:"Dispatch triggers call-ahead batch (or on-demand).",inputs:"Google Sheets API call to trip schedule spreadsheet. Pulls next patient row (Sheet1!A2:Q2) with name, pickup time, facility, destination, driver assignment.",outputs:"Structured patient trip data object ready to pass to Retell AI for outbound confirmation call.",typeColor:C.accent},
+      {num:6,name:"AI Call-Ahead Execution",type:"Workflow",tools:"Retell AI, Make.com",trigger:"Patient trip data retrieved from Google Sheets.",inputs:"Patient phone number, Retell AI agent ID (agent_06cc496494748e2573445a5398), outbound phone number (+18668469080), Bearer token auth.",outputs:"Live outbound phone call placed to patient. AI agent confirms pickup, checks readiness, handles rescheduling or address changes — no human needed.",typeColor:C.accent},
+      {num:7,name:"Volume Analysis Prompt & Severity Rules",type:"Instructions",tools:"OpenAI (GPT-4.1), Make.com",trigger:"All GPT calls in SS-01 Volume Monitoring scenario.",inputs:"System prompt defining severity thresholds, HTML email format, Sunstate brand colors (#1a2744, #4a90d9), report sections. Temperature 0.3 for deterministic analysis.",outputs:"Consistent severity classification across all facility analysis. Professional branded reports. No hallucinated data — only numbers from the spreadsheet.",typeColor:C.teal},
+    ],
+    scenarios:[
+      {id:"SS-01",name:"Volume Monitoring Alert",trigger:"Scheduled weekly / on-demand Start Scenario",purpose:"Analyze 8-week facility trip volumes, flag declining accounts by severity, and email executive alert report to leadership",icon:"📊",modules:4,type:"auto",claude:false,details:"Module 1 kicks off on-demand (production: weekly schedule). Module 2 pulls 8 weeks of trip volume data across all 12 partner facilities from Google Sheets. Module 3 sends data to GPT-4.1 which analyzes every facility for declining trends, classifies severity (Critical/Warning/Watch/Stable), and builds a full HTML executive alert report. Module 4 delivers the branded report via Microsoft 365 email with flagged accounts sorted by severity and recommended actions.",frMap:["Volume monitoring","Churn prevention","Account health"],moduleList:["Module 1 — Scenarios (Start Scenario): Kicks off on-demand. In production, runs on a weekly schedule or triggered by dispatch.","Module 2 — Google Sheets (Make an API Call): Pulls 8 weeks of trip volume data across all 12 partner facilities from the central tracking sheet (Sheet1!A1:J13).","Module 3 — OpenAI (Generate a Completion): AI analyzes every facility for declining trends and classifies them as Critical, Warning, or Watch — then builds a full executive alert report with recommended actions for each flagged account.","Module 4 — Microsoft 365 Email (Send an Email): The branded report lands in the owner's inbox with flagged accounts sorted by severity so they know exactly who to call and when."],template:null},
+      {id:"SS-02",name:"Call-Ahead Agent (Outbound)",trigger:"Dispatch triggers / on-demand Start Scenario",purpose:"Retrieve patient trip data from Google Sheets and place AI outbound confirmation call via Retell AI",icon:"📞",modules:3,type:"auto",claude:false,details:"Module 1 is triggered by dispatch when it's time to start confirmation calls for tomorrow's trips. Module 2 pulls the patient's trip data from Google Sheets — name, pickup time, facility, destination, driver assignment — everything the AI needs to have a real conversation. Module 3 calls the Retell AI API and places a live outbound phone call to the patient. The AI agent confirms the pickup, checks if they're ready, and can handle rescheduling or address changes — all in a natural voice conversation, no human needed.",frMap:["Trip readiness","No-show reduction","Driver utilization"],moduleList:["Module 1 — Scenarios (Start Scenario): Dispatch triggers this when it's time to start confirmation calls for tomorrow's trips.","Module 2 — Google Sheets (Make an API Call): Pulls the patient's trip data — name, pickup time, facility, destination, driver assignment — everything the AI needs to have a real conversation.","Module 3 — HTTP (Make a Request): Calls the Retell AI API and places a live outbound phone call to the patient. The AI agent confirms the pickup, checks if they're ready, and can handle rescheduling or address changes — all in a natural voice conversation, no human needed."],template:null},
+    ],
+    systemPromptRules:[
+      {num:1,title:"DATA INTEGRITY",desc:"Only use the numbers provided in the input data. Do NOT make up facility names, trip counts, or percentages. Every number in the report must trace back to the spreadsheet.",color:C.danger},
+      {num:2,title:"SEVERITY THRESHOLDS",desc:"CRITICAL: >30% overall decline OR >40% drop in last 2 weeks. WARNING: 15-30% overall decline OR 20-40% drop in last 2 weeks. WATCH: 5-15% decline. STABLE/GROWING: No significant decline.",color:C.warning},
+      {num:3,title:"REPORT FORMAT",desc:"Produce an HTML email body (no <html>, <head>, or <body> tags) with inline CSS styles. Include: header, summary line, executive summary, flagged facilities table, stable accounts section, footer.",color:C.accent},
+      {num:4,title:"BRAND COMPLIANCE",desc:"Use Sunstate brand colors: dark navy (#1a2744), sky blue (#4a90d9), white backgrounds, clean sans-serif fonts. Professional appearance suitable for executive leadership.",color:C.purple},
+      {num:5,title:"ACTIONABLE RECOMMENDATIONS",desc:"For each flagged facility, suggest specific next steps: 'Schedule account review call this week', 'Check if facility changed transport provider', 'Monitor — may be seasonal'.",color:C.success},
+      {num:6,title:"SORT BY SEVERITY",desc:"Always sort flagged facilities by severity — CRITICAL first, then WARNING, then WATCH. Include columns: Facility Name, Type, Week 1 Volume, Week 8 Volume, % Change, Severity, Recommended Action.",color:C.teal},
+    ],
+    jsonSchemas:[],
+    makeVars:[
+      {name:"SS_VOLUME_SHEET_ID",purpose:"Google Sheets ID for facility volume tracking",example:"1spr0nyo-vFDWShuuuKbLZm0cWaD7juF4IsRdwtrA9gE"},
+      {name:"SS_TRIPS_SHEET_ID",purpose:"Google Sheets ID for patient trip schedule",example:"1uAvNh2evTy-WygQlHhPdHpuxp8K-b0d5PCBSoTaY7c8"},
+      {name:"SS_RETELL_AGENT_ID",purpose:"Retell AI agent ID for outbound call-ahead",example:"agent_06cc496494748e2573445a5398"},
+      {name:"SS_OUTBOUND_NUMBER",purpose:"Outbound phone number for Retell AI calls",example:"+18668469080"},
+      {name:"SS_OPENAI_MODEL",purpose:"OpenAI model for volume analysis",example:"gpt-4.1"},
+      {name:"SS_ALERT_RECIPIENTS",purpose:"Email recipients for volume alert reports",example:"brian@manageai.io, dave@manageai.io"},
+    ],
+    conditionalLogic:[
+      {scenario:"SS-01",condition:"Google Sheets API returns volume data successfully",action:"Send full JSON payload to OpenAI for trend analysis and HTML report generation.",elseAction:"Log error to execution history. Check service account permissions. Skip email delivery.",color:C.accent},
+      {scenario:"SS-01",condition:"GPT-4.1 returns valid HTML report content",action:"Send branded email via Microsoft 365 with high importance flag to SS_ALERT_RECIPIENTS.",elseAction:"Log error. Send plain-text fallback alert: 'Volume analysis failed — manual review needed.'",color:C.warning},
+      {scenario:"SS-02",condition:"Patient trip data found in Google Sheets row",action:"Call Retell AI API with patient phone number, agent ID, and trip context for outbound confirmation.",elseAction:"Log 'no trips found' in execution history. Skip Retell API call.",color:C.orange},
+      {scenario:"SS-02",condition:"Retell AI API returns 200 (call initiated successfully)",action:"Log successful call initiation. Move to next patient in batch if iterating.",elseAction:"Log failed call attempt. Flag patient for manual follow-up by dispatch team.",color:C.success},
+      {scenario:"All scenarios",condition:"OpenAI or Retell AI HTTP call returns non-200 / timeout",action:"Retry up to 2x with 30-second backoff. If still failing, log error and send fallback notification.",elseAction:"Parse response and continue to next module.",color:C.danger},
+    ],
+    errorHandling:[
+      {trigger:"Google Sheets API returns 400/403 (bad request or unauthorized)",response:"Log error to execution history. Verify service account permissions and sheet ID. Alert ManageAI team.",severity:"warning"},
+      {trigger:"OpenAI API returns 429 (rate limit exceeded)",response:"Retry after 30 seconds with exponential backoff. If 3 failures, skip analysis and send plain-text alert to leadership.",severity:"warning"},
+      {trigger:"Retell AI call fails (network error or auth failure)",response:"Log failed call attempt with patient details. Flag patient for manual follow-up by dispatch.",severity:"warning"},
+      {trigger:"Microsoft 365 email send fails",response:"Retry once after 15 seconds. If still failing, log alert content to execution history and notify ManageAI via backup channel.",severity:"warning"},
+      {trigger:"Google Sheets structure changed (columns/rows mismatch)",response:"Log data format error. Alert ManageAI team to update API call range. Do not send partial data to OpenAI.",severity:"danger"},
+    ],
+    guardrails:[
+      "Never hallucinate facility data — all numbers must come directly from the Google Sheets source",
+      "Patient data stays within the system — trip data is only passed to Retell AI for the active call",
+      "Alert recipients are fixed — volume emails only go to pre-configured SS_ALERT_RECIPIENTS",
+      "Call-ahead is confirmation only — AI agent does not book trips, modify schedules, or make medical decisions",
+      "Never store API keys in scenario module fields — use Make.com team variables only",
+      "Do not process PHI beyond what is necessary for trip confirmation — minimize data exposure",
+    ],
+    operationalBP:[
+      {category:"Volume Monitoring Workflow",icon:"📊",color:C.accent,items:[
+        {label:"Review flagged accounts within 48 hours of receiving the alert",detail:"CRITICAL accounts should get a same-day call. WARNING accounts within 48 hours. WATCH accounts reviewed at next weekly ops meeting. The alert footer includes this guidance.",type:"do"},
+        {label:"Track which facilities are flagged across consecutive weeks",detail:"A facility that's WATCH for 3 consecutive weeks is trending toward WARNING. Proactive outreach at WATCH prevents churn. Log weekly alert history in a simple tracking sheet.",type:"do"},
+        {label:"Don't ignore WATCH-level accounts",detail:"WATCH accounts (5-15% decline) are early signals. They represent the best opportunity for intervention before a facility relationship deteriorates to WARNING or CRITICAL.",type:"dont"},
+        {label:"Don't modify the Google Sheets column structure without updating Make.com",detail:"If columns or row ranges change in the volume tracking sheet, the API call (Sheet1!A1:J13) must be updated to match. Mismatched ranges produce empty or malformed data.",type:"dont"},
+      ]},
+      {category:"Call-Ahead Operations",icon:"📞",color:C.orange,items:[
+        {label:"Track call-ahead outcomes manually during the pilot period",detail:"Have dispatch note which patients were successfully confirmed by AI vs. which needed manual follow-up. This data validates ROI and identifies where the AI agent needs tuning.",type:"do"},
+        {label:"Run call-ahead for next-day trips in the afternoon",detail:"Triggering confirmation calls the afternoon before gives patients time to prepare and gives dispatch time to handle rescheduling requests from the AI agent.",type:"do"},
+        {label:"Don't use call-ahead for same-day urgent trips",detail:"Same-day trips are time-sensitive and may require human judgment. Reserve AI call-ahead for scheduled next-day trips where there's time for patient response and follow-up.",type:"dont"},
+      ]},
+      {category:"Data Quality & Compliance",icon:"🛡️",color:C.danger,items:[
+        {label:"Validate volume data accuracy monthly against dispatch records",detail:"The Google Sheets tracking data is the single source of truth for volume alerts. Spot-check 3-5 facilities monthly to ensure the spreadsheet matches actual dispatch records.",type:"do"},
+        {label:"Review Retell AI call recordings during the first 2 weeks",detail:"Listen to a sample of AI confirmation calls to verify the agent is correctly stating trip details, handling rescheduling gracefully, and ending calls appropriately.",type:"do"},
+        {label:"Don't share volume alert reports externally",detail:"Facility volume data and trend analysis are internal operational intelligence. Do not forward alert emails to facility contacts — use the data to inform relationship conversations.",type:"dont"},
+      ]},
+    ],
+    buildBP:[
+      {category:"AI & Prompt Engineering",icon:"🧠",color:C.purple,items:[
+        {label:"Use temperature 0.3 for volume analysis",detail:"Deterministic analysis is critical for financial/operational reports. Temperature 0.3 gives consistent severity classifications across runs while allowing natural language variation in report prose.",type:"do"},
+        {label:"Pass raw spreadsheet data as-is to GPT — don't pre-filter",detail:"Let the AI see the full picture so it can identify trends the team might miss. The system prompt defines severity thresholds and what to look for.",type:"do"},
+        {label:"Set max_tokens to 4096 for HTML report generation",detail:"Volume alert reports with 12+ facilities generate substantial HTML. Setting max_tokens too low truncates the report mid-table, producing broken HTML in the email.",type:"do"},
+        {label:"Don't let GPT generate recipient lists from analysis",detail:"Email recipients are hardcoded in the Make.com module (SS_ALERT_RECIPIENTS), not derived from AI output. This prevents accidental data leaks.",type:"dont"},
+      ]},
+      {category:"Make.com Build Patterns",icon:"⚙️",color:C.orange,items:[
+        {label:"Store all IDs and keys as Make.com team variables",detail:"Never hardcode spreadsheet IDs, API keys, or agent IDs in module fields. Use team variables (SS_VOLUME_SHEET_ID, SS_TRIPS_SHEET_ID, SS_RETELL_AGENT_ID) for central management.",type:"do"},
+        {label:"Add error handlers on every HTTP module",detail:"Both the OpenAI call (SS-01) and Retell AI call (SS-02) should have error handler routes. Route to: log error context, send fallback notification, stop gracefully.",type:"do"},
+        {label:"Schedule volume monitoring for Monday mornings at 8 AM",detail:"Weekly schedule trigger at 8:00 AM Monday gives leadership the alert at the start of the work week with time to act before the week's trips begin.",type:"do"},
+        {label:"Don't chain SS-01 and SS-02 in the same scenario",detail:"Volume monitoring and call-ahead are independent workflows with different triggers and frequencies. Keep them as separate scenarios for reliability, debugging, and independent scheduling.",type:"dont"},
+        {label:"Don't store Retell AI Bearer token in the HTTP module body",detail:"Use a Make.com team variable for the auth token. The token in the blueprint JSON is for demo only — rotate before production.",type:"dont"},
+      ]},
+    ],
+  };
+}
+
+// ============ EDITOR HELPERS ============
+function EditorField({label, value, onChange, multi, mono: isMono}) {
+  const base = {width:"100%",padding:"7px 10px",borderRadius:6,border:"1px solid "+C.border,background:C.bg,color:C.text,fontSize:12,fontFamily:"'DM Sans', sans-serif"};
+  const style = {...base, ...(isMono ? {fontFamily:mono,fontSize:11} : {}), ...(multi ? {resize:"vertical",minHeight:54} : {})};
+  return e("div",{style:{marginBottom:8}},
+    e("label",{style:{fontSize:9,fontWeight:600,color:C.textDim,letterSpacing:"0.05em",display:"block",marginBottom:3,textTransform:"uppercase"}},label),
+    multi ? e("textarea",{value:value||"",onChange:ev=>onChange(ev.target.value),style}) : e("input",{type:"text",value:value||"",onChange:ev=>onChange(ev.target.value),style})
+  );
+}
+
+// ============ MAIN APP ============
+function App() {
+  const [data, setData] = useState(getDefaultData());
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [editSection, setEditSection] = useState("overview");
+  const [activeView, setActiveView] = useState("overview");
+  const [animPhase, setAnimPhase] = useState(0);
+  const [expandedScenario, setExpandedScenario] = useState(null);
+  const [expandedBP, setExpandedBP] = useState({});
+  const [expandedBPItem, setExpandedBPItem] = useState({});
+  const [expandedBuildBP, setExpandedBuildBP] = useState({});
+  const [expandedBuildBPItem, setExpandedBuildBPItem] = useState({});
+  const [expandedKnowledge, setExpandedKnowledge] = useState(null);
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [promptCopied, setPromptCopied] = useState(false);
+  const [saveStatus, setSaveStatus] = useState(null);
+  const [loadStatus, setLoadStatus] = useState(null);
+  const [manualId, setManualId] = useState(null);
+  const sbUrl = "";
+  const sbKey = "";
+
+  useEffect(() => {
+    const i = setInterval(() => setAnimPhase(p => (p+1) % 3), 2800);
+    return () => clearInterval(i);
+  }, []);
+
+  function upd(path, value) {
+    setData(prev => {
+      const next = JSON.parse(JSON.stringify(prev));
+      const keys = path.split(".");
+      let obj = next;
+      for (let i = 0; i < keys.length - 1; i++) {
+        const k = /^\d+$/.test(keys[i]) ? parseInt(keys[i]) : keys[i];
+        obj = obj[k];
+      }
+      const last = /^\d+$/.test(keys[keys.length-1]) ? parseInt(keys[keys.length-1]) : keys[keys.length-1];
+      obj[last] = value;
+      return next;
+    });
+  }
+  function addItem(path, template) {
+    setData(prev => {
+      const next = JSON.parse(JSON.stringify(prev));
+      const keys = path.split(".");
+      let obj = next;
+      for (let i = 0; i < keys.length; i++) {
+        const k = /^\d+$/.test(keys[i]) ? parseInt(keys[i]) : keys[i];
+        obj = obj[k];
+      }
+      obj.push(JSON.parse(JSON.stringify(template)));
+      return next;
+    });
+  }
+  function removeItem(path, index) {
+    setData(prev => {
+      const next = JSON.parse(JSON.stringify(prev));
+      const keys = path.split(".");
+      let obj = next;
+      for (let i = 0; i < keys.length; i++) {
+        const k = /^\d+$/.test(keys[i]) ? parseInt(keys[i]) : keys[i];
+        obj = obj[k];
+      }
+      obj.splice(index, 1);
+      return next;
+    });
+  }
+
+  // ---- SUPABASE HELPERS ----
+  function sbHeaders() {
+    return {"Content-Type":"application/json","apikey":sbKey,"Authorization":"Bearer "+sbKey,"Prefer":"return=representation"};
+  }
+  async function sbPost(table, rows) {
+    const res = await fetch(sbUrl+"/rest/v1/"+table, {method:"POST",headers:{...sbHeaders(),"Prefer":"return=representation,resolution=merge-duplicates"},body:JSON.stringify(rows)});
+    if (!res.ok) throw new Error("POST "+table+" failed: "+await res.text());
+    return res.json();
+  }
+  async function sbDelete(table, col, val) {
+    const res = await fetch(sbUrl+"/rest/v1/"+table+"?"+col+"=eq."+val, {method:"DELETE",headers:sbHeaders()});
+    if (!res.ok) throw new Error("DELETE "+table+" failed");
+  }
+  async function sbGet(table, col, val) {
+    const order = table === "build_manuals" ? "" : "&order=sort_order.asc";
+    const res = await fetch(sbUrl+"/rest/v1/"+table+"?"+col+"=eq."+val+order, {method:"GET",headers:{...sbHeaders(),"Accept":"application/json"}});
+    if (!res.ok) throw new Error("GET "+table+" failed");
+    return res.json();
+  }
+
+  async function saveToCloud() {
+    setSaveStatus('saving');
+    try {
+      const manualRow = {client_name:data.clientName,solution_name:data.solutionName,version:data.version,stack:data.stack,confidential_line:data.confidentialLine,system_prompt_text:data.systemPromptText,callout_title:data.calloutTitle,callout_body:data.calloutBody};
+      if (manualId) manualRow.id = manualId;
+      const [saved] = await sbPost("build_manuals", [manualRow]);
+      const mid = saved.id;
+      if (!manualId) setManualId(mid);
+      const childTables = ["scope_items","accounts","sp_folders","training_steps","scenarios","system_prompt_rules","json_schemas","make_variables","conditional_logic","error_handling","guardrails"];
+      await sbDelete("best_practice_categories","manual_id",mid);
+      for (const t of childTables) await sbDelete(t,"manual_id",mid);
+      const scopeRows = [...data.scopeIn.map((t,i)=>({manual_id:mid,scope_type:"in",text:t,sort_order:i})),...data.scopeOut.map((t,i)=>({manual_id:mid,scope_type:"out",text:t,sort_order:i}))];
+      if (scopeRows.length) await sbPost("scope_items",scopeRows);
+      if (data.accounts.length) await sbPost("accounts",data.accounts.map((a,i)=>({manual_id:mid,name:a.name,setup:a.setup,connection:a.connection,icon:a.icon,color:a.color,sort_order:i})));
+      if (data.spFolders.length) await sbPost("sp_folders",data.spFolders.map((f,i)=>({manual_id:mid,content:f.content,find:f.find,variable:f.variable,color:f.color,sort_order:i})));
+      if (data.trainingRows.length) await sbPost("training_steps",data.trainingRows.map((r,i)=>({manual_id:mid,num:r.num,name:r.name,step_type:r.type,tools:r.tools,trigger_desc:r.trigger,inputs:r.inputs,outputs:r.outputs,type_color:r.typeColor,sort_order:i})));
+      if (data.scenarios.length) await sbPost("scenarios",data.scenarios.map((s,i)=>({manual_id:mid,scenario_id:s.id,name:s.name,trigger_desc:s.trigger,purpose:s.purpose,icon:s.icon,modules:s.modules,scenario_type:s.type,claude:s.claude,details:s.details,fr_map:JSON.stringify(s.frMap),module_list:JSON.stringify(s.moduleList),template:s.template?JSON.stringify(s.template):null,sort_order:i})));
+      if (data.systemPromptRules.length) await sbPost("system_prompt_rules",data.systemPromptRules.map((r,i)=>({manual_id:mid,num:r.num,title:r.title,description:r.desc,color:r.color,sort_order:i})));
+      if (data.jsonSchemas.length) await sbPost("json_schemas",data.jsonSchemas.map((s,i)=>({manual_id:mid,name:s.name,fields:s.fields,used_in:s.used,description:s.desc,arrays:JSON.stringify(s.arrays),sort_order:i})));
+      if (data.makeVars.length) await sbPost("make_variables",data.makeVars.map((v,i)=>({manual_id:mid,name:v.name,purpose:v.purpose,example:v.example,sort_order:i})));
+      if (data.conditionalLogic.length) await sbPost("conditional_logic",data.conditionalLogic.map((c,i)=>({manual_id:mid,scenario:c.scenario,condition:c.condition,action:c.action,else_action:c.elseAction,color:c.color,sort_order:i})));
+      if (data.errorHandling.length) await sbPost("error_handling",data.errorHandling.map((e,i)=>({manual_id:mid,trigger_desc:e.trigger,response:e.response,severity:e.severity,sort_order:i})));
+      if (data.guardrails.length) await sbPost("guardrails",data.guardrails.map((g,i)=>({manual_id:mid,text:g,sort_order:i})));
+      async function saveBP(bpArray,bpType){for(let ci=0;ci<bpArray.length;ci++){const cat=bpArray[ci];const[savedCat]=await sbPost("best_practice_categories",[{manual_id:mid,bp_type:bpType,category:cat.category,icon:cat.icon,color:cat.color,sort_order:ci}]);if(cat.items.length)await sbPost("best_practice_items",cat.items.map((item,ii)=>({category_id:savedCat.id,label:item.label,detail:item.detail,item_type:item.type,sort_order:ii})));}}
+      await saveBP(data.operationalBP,"operational");
+      await saveBP(data.buildBP,"build");
+      setSaveStatus('saved');
+    } catch(err) { console.error("Save error:",err); setSaveStatus('error'); }
+    setTimeout(() => setSaveStatus(null), 3000);
+  }
+
+  async function loadFromCloud(overrideId) {
+    setLoadStatus('loading');
+    try {
+      let mid = overrideId || manualId;
+      if (!mid) {
+        const res = await fetch(sbUrl+"/rest/v1/build_manuals?order=updated_at.desc&limit=1",{headers:{...sbHeaders(),"Accept":"application/json"}});
+        const rows = await res.json();
+        if (!rows.length) { setLoadStatus(null); return; }
+        mid = rows[0].id;
+      }
+      setManualId(mid);
+      const [manual] = await sbGet("build_manuals","id",mid);
+      if (!manual) throw new Error("Manual not found");
+      const [scopeRows,acctRows,spRows,trainRows,scenRows,ruleRows,schemaRows,varRows,condRows,errRows,guardRows] = await Promise.all([
+        sbGet("scope_items","manual_id",mid),sbGet("accounts","manual_id",mid),sbGet("sp_folders","manual_id",mid),
+        sbGet("training_steps","manual_id",mid),sbGet("scenarios","manual_id",mid),sbGet("system_prompt_rules","manual_id",mid),
+        sbGet("json_schemas","manual_id",mid),sbGet("make_variables","manual_id",mid),sbGet("conditional_logic","manual_id",mid),
+        sbGet("error_handling","manual_id",mid),sbGet("guardrails","manual_id",mid),
+      ]);
+      const bpCats = await sbGet("best_practice_categories","manual_id",mid);
+      async function loadBPItems(cats){const result=[];for(const cat of cats){const items=await sbGet("best_practice_items","category_id",cat.id);result.push({category:cat.category,icon:cat.icon,color:cat.color,items:items.map(i=>({label:i.label,detail:i.detail,type:i.item_type}))});}return result;}
+      const opBP = await loadBPItems(bpCats.filter(c=>c.bp_type==="operational"));
+      const buildBP = await loadBPItems(bpCats.filter(c=>c.bp_type==="build"));
+      setData({
+        clientName:manual.client_name,solutionName:manual.solution_name,version:manual.version,
+        stack:manual.stack,confidentialLine:manual.confidential_line,
+        systemPromptText:manual.system_prompt_text,calloutTitle:manual.callout_title,calloutBody:manual.callout_body,
+        scopeIn:scopeRows.filter(r=>r.scope_type==="in").map(r=>r.text),
+        scopeOut:scopeRows.filter(r=>r.scope_type==="out").map(r=>r.text),
+        accounts:acctRows.map(a=>({name:a.name,setup:a.setup,connection:a.connection,icon:a.icon,color:a.color})),
+        spFolders:spRows.map(f=>({content:f.content,find:f.find,variable:f.variable,color:f.color})),
+        trainingRows:trainRows.map(r=>({num:r.num,name:r.name,type:r.step_type,tools:r.tools,trigger:r.trigger_desc,inputs:r.inputs,outputs:r.outputs,typeColor:r.type_color})),
+        scenarios:scenRows.map(s=>({id:s.scenario_id,name:s.name,trigger:s.trigger_desc,purpose:s.purpose,icon:s.icon,modules:s.modules,type:s.scenario_type,claude:s.claude,details:s.details,frMap:typeof s.fr_map==="string"?JSON.parse(s.fr_map):s.fr_map,moduleList:typeof s.module_list==="string"?JSON.parse(s.module_list):s.module_list,template:s.template?(typeof s.template==="string"?JSON.parse(s.template):s.template):null})),
+        systemPromptRules:ruleRows.map(r=>({num:r.num,title:r.title,desc:r.description,color:r.color})),
+        jsonSchemas:schemaRows.map(s=>({name:s.name,fields:s.fields,used:s.used_in,desc:s.description,arrays:typeof s.arrays==="string"?JSON.parse(s.arrays):s.arrays})),
+        makeVars:varRows.map(v=>({name:v.name,purpose:v.purpose,example:v.example})),
+        conditionalLogic:condRows.map(c=>({scenario:c.scenario,condition:c.condition,action:c.action,elseAction:c.else_action,color:c.color})),
+        errorHandling:errRows.map(r=>({trigger:r.trigger_desc,response:r.response,severity:r.severity})),
+        guardrails:guardRows.map(g=>g.text),
+        operationalBP:opBP,buildBP:buildBP,
+      });
+      setLoadStatus('loaded');
+    } catch(err) { console.error("Load error:",err); setLoadStatus('error'); }
+    setTimeout(() => setLoadStatus(null), 3000);
+  }
+
+  // ---- AUTO-LOAD FROM SUPABASE ON MOUNT ----
+  useEffect(() => { loadFromCloud(); }, []);
+
+  const cardStyle = {padding:12,borderRadius:8,background:C.bg,border:"1px solid "+C.border,marginBottom:8};
+  const rmBtnStyle = {background:"none",border:"none",color:C.danger,cursor:"pointer",fontSize:13,padding:"2px 5px",fontWeight:700};
+  const addBtnStyle = {width:"100%",padding:"7px",borderRadius:6,border:"1px dashed "+C.border,background:"transparent",color:C.accent,fontSize:10,cursor:"pointer",fontFamily:"'DM Sans', sans-serif",fontWeight:600,marginTop:4};
+
+  function arrayEditor(label, path, arr, fields, template) {
+    return e("div",{style:{marginBottom:14}},
+      e("div",{style:{fontSize:10,fontWeight:600,color:C.accent,marginBottom:6,letterSpacing:"0.04em"}},label),
+      arr.map((item,i) =>
+        e("div",{key:i,style:cardStyle},
+          e("div",{style:{display:"flex",justifyContent:"space-between",marginBottom:6}},
+            e("span",{style:{fontSize:10,fontWeight:600,color:C.textMid}},"#"+(i+1)),
+            e("button",{onClick:()=>removeItem(path,i),style:rmBtnStyle},"×")
+          ),
+          fields.map(f => e(EditorField,{key:f.key,label:f.label,value:typeof item==="string"?item:item[f.key],onChange:v=>upd(path+"."+i+"."+(typeof item==="string"?"":f.key),v),multi:f.multi,mono:f.mono}))
+        )
+      ),
+      e("button",{onClick:()=>addItem(path,template),style:addBtnStyle},"+ Add")
+    );
+  }
+
+  function simpleArrayEditor(label, path, arr) {
+    return e("div",{style:{marginBottom:14}},
+      label ? e("div",{style:{fontSize:10,fontWeight:600,color:C.accent,marginBottom:6}},label) : null,
+      arr.map((item,i) =>
+        e("div",{key:i,style:{display:"flex",gap:4,marginBottom:4}},
+          e("input",{type:"text",value:item,onChange:ev=>upd(path+"."+i,ev.target.value),style:{flex:1,padding:"7px 10px",borderRadius:6,border:"1px solid "+C.border,background:C.bg,color:C.text,fontSize:12,fontFamily:"'DM Sans', sans-serif"}}),
+          e("button",{onClick:()=>removeItem(path,i),style:rmBtnStyle},"×")
+        )
+      ),
+      e("button",{onClick:()=>addItem(path,"New item"),style:addBtnStyle},"+ Add")
+    );
+  }
+
+  const editorSections = {
+    overview: () => e("div",null,
+      e(EditorField,{label:"Client Name",value:data.clientName,onChange:v=>upd("clientName",v)}),
+      e(EditorField,{label:"Solution Name",value:data.solutionName,onChange:v=>upd("solutionName",v)}),
+      e(EditorField,{label:"Version",value:data.version,onChange:v=>upd("version",v)}),
+      e(EditorField,{label:"Confidential Line",value:data.confidentialLine,onChange:v=>upd("confidentialLine",v)}),
+      e(EditorField,{label:"Callout Title",value:data.calloutTitle,onChange:v=>upd("calloutTitle",v)}),
+      e(EditorField,{label:"Callout Body",value:data.calloutBody,onChange:v=>upd("calloutBody",v),multi:true}),
+      simpleArrayEditor("IN SCOPE","scopeIn",data.scopeIn),
+      simpleArrayEditor("OUT OF SCOPE","scopeOut",data.scopeOut),
+    ),
+    technology: () => e("div",null,
+      arrayEditor("ACCOUNTS","accounts",data.accounts,[{label:"Name",key:"name"},{label:"Setup",key:"setup",multi:true},{label:"Connection",key:"connection"},{label:"Icon",key:"icon"}],{name:"New Service",setup:"Setup steps...",connection:"Connection type",icon:"🔌",color:C.textMid}),
+      arrayEditor("DATA SOURCE MAPPING","spFolders",data.spFolders,[{label:"Content",key:"content"},{label:"What to Find",key:"find"},{label:"Variable",key:"variable",mono:true}],{content:"New folder",find:"Where to find it",variable:"SS_NEW_VAR",color:C.accent}),
+      arrayEditor("MAKE.COM VARIABLES","makeVars",data.makeVars,[{label:"Name",key:"name",mono:true},{label:"Purpose",key:"purpose"},{label:"Example",key:"example",mono:true}],{name:"SS_NEW",purpose:"Purpose",example:"value"}),
+    ),
+    training: () => e("div",null,
+      arrayEditor("TRAINING ROWS","trainingRows",data.trainingRows,[{label:"#",key:"num"},{label:"Name",key:"name"},{label:"Type",key:"type"},{label:"Tools",key:"tools"},{label:"Trigger",key:"trigger"},{label:"Inputs",key:"inputs",multi:true},{label:"Outputs",key:"outputs",multi:true}],{num:data.trainingRows.length+1,name:"New Training",type:"Workflow",tools:"Make.com",trigger:"Trigger...",inputs:"Inputs...",outputs:"Outputs...",typeColor:C.accent}),
+    ),
+    workflows: () => e("div",null,
+      data.scenarios.map((sc,i) =>
+        e("div",{key:i,style:{...cardStyle,marginBottom:12}},
+          e("div",{style:{display:"flex",justifyContent:"space-between",marginBottom:8}},
+            e("span",{style:{fontSize:11,fontWeight:700,color:C.accent,fontFamily:mono}},sc.id),
+            e("button",{onClick:()=>removeItem("scenarios",i),style:rmBtnStyle},"×")
+          ),
+          e(EditorField,{label:"Name",value:sc.name,onChange:v=>upd(`scenarios.${i}.name`,v)}),
+          e(EditorField,{label:"Icon",value:sc.icon,onChange:v=>upd(`scenarios.${i}.icon`,v)}),
+          e(EditorField,{label:"Purpose",value:sc.purpose,onChange:v=>upd(`scenarios.${i}.purpose`,v),multi:true}),
+          e(EditorField,{label:"Trigger",value:sc.trigger,onChange:v=>upd(`scenarios.${i}.trigger`,v)}),
+          e(EditorField,{label:"Details",value:sc.details,onChange:v=>upd(`scenarios.${i}.details`,v),multi:true}),
+          e("div",{style:{fontSize:10,fontWeight:600,color:C.purple,marginBottom:4,marginTop:6}},"MODULE LIST"),
+          sc.moduleList.map((m,j) =>
+            e("div",{key:j,style:{display:"flex",gap:4,marginBottom:3}},
+              e("span",{style:{fontFamily:mono,fontSize:10,color:C.accent,padding:"6px 0",minWidth:16}},j+1),
+              e("input",{type:"text",value:m,onChange:ev=>upd(`scenarios.${i}.moduleList.${j}`,ev.target.value),style:{flex:1,padding:"5px 8px",borderRadius:5,border:"1px solid "+C.border,background:C.bg,color:C.text,fontSize:11}}),
+              e("button",{onClick:()=>removeItem(`scenarios.${i}.moduleList`,j),style:rmBtnStyle},"×")
+            )
+          ),
+          e("button",{onClick:()=>addItem(`scenarios.${i}.moduleList`,"New module"),style:{...addBtnStyle,marginTop:4}},"+ Add Module"),
+        )
+      ),
+      e("button",{onClick:()=>addItem("scenarios",{id:`CD-0${data.scenarios.length+1}`,name:"New Scenario",trigger:"Trigger...",purpose:"Purpose...",icon:"📋",modules:5,type:"hitl",claude:false,details:"Details...",frMap:[],moduleList:["Step 1"],template:null}),style:{...addBtnStyle,background:C.accentDim,border:"1px solid "+C.accent+"44"}},"+ Add Scenario"),
+    ),
+    configuration: () => e("div",null,
+      e(EditorField,{label:"System Prompt (SS_VOLUME_V1) — Full Text",value:data.systemPromptText,onChange:v=>upd("systemPromptText",v),multi:true}),
+      arrayEditor("SYSTEM PROMPT RULES","systemPromptRules",data.systemPromptRules,[{label:"#",key:"num"},{label:"Title",key:"title"},{label:"Description",key:"desc",multi:true}],{num:data.systemPromptRules.length+1,title:"NEW RULE",desc:"Rule description...",color:C.accent}),
+      arrayEditor("JSON SCHEMAS","jsonSchemas",data.jsonSchemas,[{label:"Name",key:"name",mono:true},{label:"Fields",key:"fields"},{label:"Used In",key:"used"},{label:"Description",key:"desc"}],{name:"NewSchema",fields:5,used:"CD-0X",desc:"Description...",arrays:[]}),
+    ),
+    control: () => e("div",null,
+      arrayEditor("ERROR HANDLING","errorHandling",data.errorHandling,[{label:"Trigger",key:"trigger"},{label:"Response",key:"response",multi:true},{label:"Severity (warning/danger)",key:"severity"}],{trigger:"New error",response:"Response...",severity:"warning"}),
+      simpleArrayEditor("GUARDRAILS","guardrails",data.guardrails),
+    ),
+    bestpractices: () => e("div",null,
+      e("div",{style:{fontSize:11,fontWeight:700,color:C.accent,marginBottom:8,textTransform:"uppercase"}},"Operational Best Practices"),
+      data.operationalBP.map((cat,ci) =>
+        e("div",{key:"op-"+ci,style:{...cardStyle,marginBottom:14}},
+          e("div",{style:{fontSize:11,fontWeight:700,color:cat.color,marginBottom:8}},cat.category),
+          cat.items.map((item,ii) =>
+            e("div",{key:ii,style:{marginBottom:8,padding:"8px 10px",borderRadius:6,background:C.surface}},
+              e(EditorField,{label:(item.type==="do"?"✓":"×")+" Label",value:item.label,onChange:v=>upd(`operationalBP.${ci}.items.${ii}.label`,v)}),
+              e(EditorField,{label:"Detail",value:item.detail,onChange:v=>upd(`operationalBP.${ci}.items.${ii}.detail`,v),multi:true}),
+            )
+          ),
+          e("button",{onClick:()=>addItem(`operationalBP.${ci}.items`,{label:"New item",detail:"Detail...",type:"do"}),style:addBtnStyle},"+ Add Item"),
+        )
+      ),
+      e("div",{style:{fontSize:11,fontWeight:700,color:C.purple,marginBottom:8,marginTop:20,textTransform:"uppercase"}},"Build Best Practices"),
+      data.buildBP.map((cat,ci) =>
+        e("div",{key:"bd-"+ci,style:{...cardStyle,marginBottom:14}},
+          e("div",{style:{fontSize:11,fontWeight:700,color:cat.color,marginBottom:8}},cat.category),
+          cat.items.map((item,ii) =>
+            e("div",{key:ii,style:{marginBottom:8,padding:"8px 10px",borderRadius:6,background:C.surface}},
+              e(EditorField,{label:(item.type==="do"?"✓":"×")+" Label",value:item.label,onChange:v=>upd(`buildBP.${ci}.items.${ii}.label`,v)}),
+              e(EditorField,{label:"Detail",value:item.detail,onChange:v=>upd(`buildBP.${ci}.items.${ii}.detail`,v),multi:true}),
+            )
+          ),
+          e("button",{onClick:()=>addItem(`buildBP.${ci}.items`,{label:"New item",detail:"Detail...",type:"do"}),style:addBtnStyle},"+ Add Item"),
+        )
+      )
+    ),
+    knowledge: () => e("div",null,
+      e("div",{style:{padding:12,borderRadius:8,background:C.accent+"08",border:"1px solid "+C.accent+"20",marginBottom:14}},
+        e("div",{style:{fontSize:11,fontWeight:600,color:C.accent,marginBottom:4}},"Knowledge Configuration"),
+        e("div",{style:{fontSize:10,color:C.textMid,lineHeight:1.5}},"The Knowledge tab displays detailed views of each training step. Edit training content in the Trainings editor tab — changes reflect here automatically.")
+      ),
+      arrayEditor("TRAINING DETAILS","trainingRows",data.trainingRows,[{label:"#",key:"num"},{label:"Name",key:"name"},{label:"Type",key:"type"},{label:"Tools",key:"tools"},{label:"Trigger",key:"trigger"},{label:"Inputs",key:"inputs",multi:true},{label:"Outputs",key:"outputs",multi:true}],{num:data.trainingRows.length+1,name:"New Training",type:"Workflow",tools:"Make.com",trigger:"Trigger...",inputs:"Inputs...",outputs:"Outputs...",typeColor:C.accent}),
+    ),
+  };
+
+  const editorTabs = [
+    {id:"overview",label:"Skillset Overview",icon:"🏠"},
+    {id:"technology",label:"Technology",icon:"⚙️"},
+    {id:"training",label:"Trainings",icon:"📋"},
+    {id:"workflows",label:"Workflow",icon:"📊"},
+    {id:"knowledge",label:"Knowledge",icon:"📖"},
+    {id:"configuration",label:"Instructions",icon:"🧠"},
+    {id:"control",label:"Control",icon:"🛡️"},
+    {id:"bestpractices",label:"Best Practices",icon:"✅"},
+  ];
+
+  function editorPanel() {
+    return e("div",{style:{
+      position:"fixed",top:0,left:0,bottom:0,zIndex:100,
+      width:panelOpen?380:0,background:C.surface,borderRight:panelOpen?"1px solid "+C.border:"none",
+      overflow:"hidden",transition:"width 0.3s ease",display:"flex",flexDirection:"column",
+      boxShadow:panelOpen?"4px 0 24px rgba(0,0,0,0.08)":"none",
+    }},
+      e("div",{style:{padding:"16px",borderBottom:"1px solid "+C.border,background:C.bg,flexShrink:0}},
+        e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}},
+          e("div",{style:{display:"flex",alignItems:"baseline",gap:3}},
+            e("span",{style:{fontSize:15,fontWeight:700,color:C.logo}},"MANAGE"),
+            e("span",{style:{fontSize:15,fontWeight:700,color:C.accent}},"AI"),
+            e("span",{style:{fontSize:10,color:C.textDim,marginLeft:8,fontFamily:mono}},"Editor")
+          ),
+          e("button",{onClick:()=>setPanelOpen(false),style:{background:"none",border:"none",color:C.textDim,cursor:"pointer",fontSize:16,lineHeight:1,padding:"2px 6px"}},"✕")
+        ),
+        e("div",{style:{display:"flex",gap:3,flexWrap:"wrap"}},
+          editorTabs.map(t => {
+            const isA = editSection===t.id;
+            return e("button",{key:t.id,onClick:()=>{setEditSection(t.id);setActiveView(t.id==="bestpractices"?"bestpractices":t.id==="training"?"training":t.id==="workflows"?"workflows":t.id==="configuration"?"configuration":t.id==="control"?"control":t.id==="knowledge"?"knowledge":t.id);},
+              style:{padding:"5px 8px",borderRadius:5,border:"1px solid "+(isA?C.accent:C.border),background:isA?C.accentDim:C.bg,color:isA?C.accent:C.textDim,fontSize:10,fontWeight:500,cursor:"pointer",fontFamily:"'DM Sans', sans-serif",display:"flex",alignItems:"center",gap:4,transition:"all 0.2s"}},
+              e("span",{style:{fontSize:11}},t.icon),t.label
+            );
+          })
+        )
+      ),
+      e("div",{style:{flex:1,padding:"14px 16px",overflowY:"auto"}},
+        editorSections[editSection] ? editorSections[editSection]() : null
+      ),
+      e("div",{style:{padding:"12px 16px",borderTop:"1px solid "+C.border,background:C.bg,flexShrink:0,display:"flex",flexDirection:"column",gap:6}},
+        e("div",{style:{width:"100%",padding:"6px",borderRadius:6,border:"1px solid "+C.success+"40",background:C.success+"08",color:C.success,fontSize:10,fontWeight:500,fontFamily:"'DM Sans', sans-serif",display:"flex",alignItems:"center",justifyContent:"center",gap:6}},"⚡ Supabase Connected"),
+        e("button",{onClick:saveToCloud,style:{width:"100%",padding:"9px",borderRadius:6,border:"none",cursor:"pointer",background:saveStatus==="saved"?C.success:saveStatus==="error"?C.danger:C.accent,color:"#FFF",fontSize:11,fontWeight:600,fontFamily:"'DM Sans', sans-serif",display:"flex",alignItems:"center",justifyContent:"center",gap:6,transition:"background 0.3s"}},
+          saveStatus==="saving"?"Saving…":saveStatus==="saved"?"✓ Saved to Cloud":saveStatus==="error"?"✗ Save Failed":"☁ Save to Cloud"
+        ),
+        e("button",{onClick:()=>loadFromCloud(),style:{width:"100%",padding:"8px",borderRadius:6,border:"1px solid "+C.accent+"40",cursor:"pointer",background:loadStatus==="loaded"?C.success+"12":loadStatus==="error"?C.danger+"12":C.accent+"08",color:loadStatus==="loaded"?C.success:loadStatus==="error"?C.danger:C.accent,fontSize:10,fontWeight:600,fontFamily:"'DM Sans', sans-serif",display:"flex",alignItems:"center",justifyContent:"center",gap:6,transition:"all 0.3s"}},
+          loadStatus==="loading"?"Loading…":loadStatus==="loaded"?"✓ Loaded from Cloud":loadStatus==="error"?"✗ Load Failed":"☁ Load from Cloud"
+        ),
+        e("button",{onClick:()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=data.clientName.toLowerCase().replace(/\s+/g,"-")+"-cd-build-manual.json";a.click();},style:{width:"100%",padding:"7px",borderRadius:6,border:"1px solid "+C.border,cursor:"pointer",background:"transparent",color:C.textMid,fontSize:10,fontWeight:500,fontFamily:"'DM Sans', sans-serif"}},"↓ Export JSON"),
+        e("button",{onClick:()=>setData(getDefaultData()),style:{width:"100%",padding:"6px",borderRadius:6,border:"1px solid "+C.border,cursor:"pointer",background:"transparent",color:C.textDim,fontSize:10,fontFamily:"'DM Sans', sans-serif"}},"Reset to Default")
+      )
+    );
+  }
+
+  const views = [
+    {id:"overview",label:"Skillset Overview"},{id:"technology",label:"Technology"},
+    {id:"training",label:"Trainings"},{id:"workflows",label:"Workflow"},
+    {id:"knowledge",label:"Knowledge"},{id:"configuration",label:"Instructions"},
+    {id:"control",label:"Control"},{id:"bestpractices",label:"Best Practices"},
+  ];
+
+  function navBtn(v) {
+    const isA = activeView===v.id;
+    return e("button",{key:v.id,onClick:()=>setActiveView(v.id),style:{padding:"8px 13px",borderRadius:6,border:"none",cursor:"pointer",fontSize:11,fontWeight:500,fontFamily:"'DM Sans', sans-serif",letterSpacing:"0.02em",transition:"all 0.3s ease",background:isA?C.accent:"transparent",color:isA?"#FFF":C.textDim}},v.label);
+  }
+
+  // ============ VIEWS ============
+
+  function overviewView() {
+    return e("div",{style:{animation:"slideIn 0.5s ease"}},
+      e("div",{style:{marginBottom:28}},
+        e("h2",{style:{fontSize:22,fontWeight:600,margin:"0 0 6px"}},"AI Operations Suite"),
+        e("p",{style:{fontSize:13,color:C.textDim,margin:0,maxWidth:720,lineHeight:1.6}},"Phase 1 AI infrastructure for Sunstate Medical Transport — a high-touch NEMT provider in Arizona. Establishes a secure Data Connection, deploys automated facility volume monitoring with executive alerts, and enables AI-powered outbound patient confirmation calls to reduce no-shows and improve driver utilization.")
+      ),
+      // Flow
+      e("div",{style:{padding:24,borderRadius:12,background:C.surface,border:"1px solid "+C.border,marginBottom:20}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.accent,letterSpacing:"0.04em",marginBottom:18}},"PHASE 1 SOLUTION FLOW"),
+        e("div",{style:{display:"flex",gap:8,flexWrap:"wrap",justifyContent:"center",alignItems:"center"}},
+          [{icon:"🗄️",label:"Foundation",sub:"Data Connection",clr:C.purple},"→",{icon:"📊",label:"SS-01",sub:"Volume Monitor",clr:C.accent},"→",{icon:"📧",label:"Alert",sub:"Executive Email",clr:C.warning},"→",{icon:"👤",label:"Review",sub:"Leadership Action",clr:C.success},"  ",{icon:"📋",label:"SS-02",sub:"Trip Data Pull",clr:C.accent},"→",{icon:"📞",label:"Call",sub:"AI Call-Ahead",clr:C.orange},"→",{icon:"✅",label:"Confirm",sub:"Patient Ready",clr:C.success}].map((item,i)=>
+            typeof item==="string" ? e("span",{key:i,style:{color:C.textDim,fontSize:14,flexShrink:0}},item)
+            : e("div",{key:i,style:{padding:"10px 14px",borderRadius:10,background:C.bg,border:"2px solid "+item.clr,textAlign:"center",minWidth:88}},
+                e("div",{style:{fontSize:18,marginBottom:3}},item.icon),
+                e("div",{style:{fontSize:10,fontWeight:600,fontFamily:mono,color:item.clr===C.border?C.textMid:item.clr}},item.label),
+                e("div",{style:{fontSize:8,color:C.textDim,marginTop:1}},item.sub))
+          )
+        )
+      ),
+      // Triggers / Inputs / Outputs cards
+      e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(280px, 1fr))",gap:14,marginBottom:20}},
+        e("div",{style:{padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border}},
+          e("div",{style:{fontSize:11,fontWeight:700,color:C.accent,letterSpacing:"0.06em",marginBottom:12,textTransform:"uppercase"}},"Triggers"),
+          e("div",{style:{display:"flex",flexDirection:"column",gap:8}},
+            ["Weekly schedule (Monday 8 AM) for volume monitoring","On-demand Start Scenario for ad-hoc analysis","Dispatch triggers call-ahead batch for tomorrow's trips","Manual trigger for individual patient confirmation calls"].map((item,i)=>
+              e("div",{key:i,style:{display:"flex",alignItems:"flex-start",gap:8,fontSize:11,color:C.textMid,lineHeight:1.5}},e("span",{style:{color:C.accent,flexShrink:0,fontWeight:700,marginTop:1}},"•"),item))
+          )
+        ),
+        e("div",{style:{padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border}},
+          e("div",{style:{fontSize:11,fontWeight:700,color:C.purple,letterSpacing:"0.06em",marginBottom:12,textTransform:"uppercase"}},"Inputs"),
+          e("div",{style:{display:"flex",flexDirection:"column",gap:8}},
+            ["Facility volume tracking spreadsheet (8-week rolling data, 12+ facilities)","Patient trip schedule spreadsheet (name, time, facility, destination, driver)","GPT-4.1 system prompt with severity thresholds and report format","Retell AI agent configuration for natural voice confirmation calls"].map((item,i)=>
+              e("div",{key:i,style:{display:"flex",alignItems:"flex-start",gap:8,fontSize:11,color:C.textMid,lineHeight:1.5}},e("span",{style:{color:C.purple,flexShrink:0,fontWeight:700,marginTop:1}},"•"),item))
+          )
+        ),
+        e("div",{style:{padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border}},
+          e("div",{style:{fontSize:11,fontWeight:700,color:C.success,letterSpacing:"0.06em",marginBottom:12,textTransform:"uppercase"}},"Outputs"),
+          e("div",{style:{display:"flex",flexDirection:"column",gap:8}},
+            ["Branded HTML volume alert email with severity-sorted facility table","Executive summary with total facilities monitored and flagged count","Recommended actions per flagged account (call this week, check provider, etc.)","Live outbound patient confirmation calls with AI voice agent"].map((item,i)=>
+              e("div",{key:i,style:{display:"flex",alignItems:"flex-start",gap:8,fontSize:11,color:C.textMid,lineHeight:1.5}},e("span",{style:{color:C.success,flexShrink:0,fontWeight:700,marginTop:1}},"•"),item))
+          )
+        )
+      ),
+      // Scope grid
+      e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(300px, 1fr))",gap:16,marginBottom:20}},
+        e("div",{style:{padding:20,borderRadius:12,background:C.success+"06",border:"1px solid "+C.success+"20"}},
+          e("div",{style:{fontSize:11,fontWeight:600,color:C.success,letterSpacing:"0.06em",marginBottom:12,textTransform:"uppercase"}},"In Scope"),
+          e("div",{style:{display:"flex",flexDirection:"column",gap:8}},data.scopeIn.map((item,i)=>e("div",{key:i,style:{display:"flex",alignItems:"flex-start",gap:8,fontSize:11,color:C.textMid,lineHeight:1.5}},e("span",{style:{color:C.success,flexShrink:0,fontWeight:700,marginTop:1}},"✓"),item)))
+        ),
+        e("div",{style:{padding:20,borderRadius:12,background:C.danger+"06",border:"1px solid "+C.danger+"20"}},
+          e("div",{style:{fontSize:11,fontWeight:600,color:C.danger,letterSpacing:"0.06em",marginBottom:12,textTransform:"uppercase"}},"Out of Scope (Phase 1)"),
+          e("div",{style:{display:"flex",flexDirection:"column",gap:8}},data.scopeOut.map((item,i)=>e("div",{key:i,style:{display:"flex",alignItems:"flex-start",gap:8,fontSize:11,color:C.textMid,lineHeight:1.5}},e("span",{style:{color:C.danger,flexShrink:0,fontWeight:700,marginTop:1}},"×"),item)))
+        )
+      ),
+      // Callout
+      e("div",{style:{padding:"16px 20px",borderRadius:10,background:C.teal+"08",border:"1px solid "+C.teal+"22",display:"flex",alignItems:"flex-start",gap:12}},
+        e("span",{style:{fontSize:18,flexShrink:0}},"📂"),
+        e("div",null,e("div",{style:{fontSize:12,fontWeight:600,color:C.teal,marginBottom:3}},data.calloutTitle),e("div",{style:{fontSize:11,color:C.textMid,lineHeight:1.6}},data.calloutBody))
+      )
+    );
+  }
+
+  function technologyView() {
+    return e("div",{style:{animation:"slideIn 0.5s ease"}},
+      e("div",{style:{marginBottom:28}},
+        e("h2",{style:{fontSize:22,fontWeight:600,margin:"0 0 6px"}},"Tools, Accounts & Access"),
+        e("p",{style:{fontSize:13,color:C.textDim,margin:0,maxWidth:720,lineHeight:1.6}},"All required platforms, connections, and access levels. No custom code required — all connections use Make.com built-in apps or HTTP modules.")
+      ),
+      e("div",{style:{padding:22,borderRadius:12,background:C.surface,border:"1px solid "+C.border,marginBottom:20}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.accent,letterSpacing:"0.04em",marginBottom:14}},"TOOLS, ACCOUNTS & ACCESS"),
+        e("div",{style:{overflowX:"auto"}},
+          e("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:11}},
+            e("thead",null,e("tr",{style:{background:C.surface2}},
+              ["Tool / Service","Setup Steps","Make.com Connection"].map((h,i)=>e("th",{key:i,style:{padding:"10px 12px",textAlign:"left",fontSize:10,fontWeight:600,color:C.textDim,letterSpacing:"0.04em",borderBottom:"1px solid "+C.border}},h))
+            )),
+            e("tbody",null,data.accounts.map((row,ri)=>
+              e("tr",{key:ri,style:{borderBottom:"1px solid "+C.border,background:ri%2===0?C.bg:C.surface}},
+                e("td",{style:{padding:"10px 12px",verticalAlign:"top"}},e("div",{style:{display:"flex",alignItems:"center",gap:8}},e("span",{style:{fontSize:16}},row.icon),e("span",{style:{fontWeight:600}},row.name))),
+                e("td",{style:{padding:"10px 12px",verticalAlign:"top",maxWidth:240}},e("span",{style:{color:C.textMid,lineHeight:1.5,fontSize:11}},row.setup)),
+                e("td",{style:{padding:"10px 12px",verticalAlign:"top"}},e("span",{style:{fontFamily:mono,color:row.color||C.accent,fontSize:10}},row.connection))
+              )
+            ))
+          )
+        )
+      ),
+      e("div",{style:{padding:22,borderRadius:12,background:C.surface,border:"1px solid "+C.border,marginBottom:20}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.teal,letterSpacing:"0.04em",marginBottom:14}},"DATA SOURCE MAPPING (EXISTING GOOGLE SHEETS)"),
+        e("div",{style:{display:"flex",flexDirection:"column",gap:8}},
+          data.spFolders.map(item=>e("div",{key:item.content,style:{display:"flex",alignItems:"center",gap:12,padding:"12px 16px",borderRadius:8,background:C.bg,border:"1px solid "+C.border}},
+            e("div",{style:{width:4,height:32,borderRadius:2,background:item.color,flexShrink:0}}),
+            e("div",{style:{flex:1}},e("div",{style:{fontSize:12,fontWeight:600,marginBottom:2}},item.content),e("div",{style:{fontSize:10,color:C.textDim}},item.find)),
+            e("div",{style:{fontFamily:mono,fontSize:10,color:item.color,padding:"3px 8px",borderRadius:4,background:item.color+"0A",border:"1px solid "+item.color+"15",flexShrink:0}},item.variable)
+          ))
+        )
+      ),
+      e("div",{style:{padding:22,borderRadius:12,background:C.surface,border:"1px solid "+C.border}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.textDim,letterSpacing:"0.04em",marginBottom:14}},"SYSTEM COMPONENTS (CREATED DURING SETUP)"),
+        e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(240px, 1fr))",gap:8}},
+          [{folder:"Volume Alert Scenario",purpose:"SS-01: Weekly volume monitoring + email",icon:"📊"},{folder:"Call-Ahead Scenario",purpose:"SS-02: Patient trip confirmation calls",icon:"📞"},{folder:"Data Connection",purpose:"Centralized data store for future AI skillsets",icon:"🗄️"},{folder:"Execution Logs",purpose:"Make.com execution history for debugging",icon:"📋"}].map((item,i)=>
+            e("div",{key:i,style:{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderRadius:8,background:C.bg,border:"1px solid "+C.border}},
+              e("span",{style:{fontSize:14}},item.icon),
+              e("div",null,e("div",{style:{fontSize:11,fontWeight:600,fontFamily:mono}},item.folder),e("div",{style:{fontSize:10,color:C.textDim}},item.purpose))
+            )
+          )
+        )
+      )
+    );
+  }
+
+  function trainingView() {
+    const typeColors = {Workflow:C.accent,Knowledge:C.purple,Instructions:C.teal};
+    return e("div",{style:{animation:"slideIn 0.5s ease"}},
+      e("div",{style:{marginBottom:28}},
+        e("h2",{style:{fontSize:22,fontWeight:600,margin:"0 0 6px"}},"Skillset Configuration"),
+        e("p",{style:{fontSize:13,color:C.textDim,margin:0,maxWidth:720,lineHeight:1.6}},"Complete training matrix. Each row defines what triggers the training, what goes in, and what comes out.")
+      ),
+      // Skill card
+      e("div",{style:{padding:"16px 20px",borderRadius:12,background:C.surface,border:"1px solid "+C.border,marginBottom:20,display:"flex",alignItems:"center",gap:14}},
+        e("div",{style:{width:44,height:44,borderRadius:10,background:C.accent+"12",border:"1px solid "+C.accent+"25",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}},"🚑"),
+        e("div",null,
+          e("div",{style:{fontSize:14,fontWeight:600,marginBottom:2}},"AI Operations Suite"),
+          e("div",{style:{fontSize:12,color:C.textDim,lineHeight:1.5}},"Data Connection, facility volume monitoring with executive alerts, and AI-powered outbound patient confirmation calls for Sunstate Medical Transport.")
+        )
+      ),
+      e("div",{style:{display:"flex",gap:12,marginBottom:20,flexWrap:"wrap"}},
+        Object.entries(typeColors).map(([type,color])=>e("div",{key:type,style:{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",borderRadius:6,background:color+"0D",border:"1px solid "+color+"30"}},e("div",{style:{width:8,height:8,borderRadius:"50%",background:color}}),e("span",{style:{fontSize:11,fontWeight:600,color:color}},type)))
+      ),
+      e("div",{style:{borderRadius:12,border:"1px solid "+C.border,overflow:"hidden"}},
+        e("div",{style:{overflowX:"auto"}},
+          e("table",{style:{width:"100%",borderCollapse:"collapse",fontSize:11}},
+            e("thead",null,e("tr",{style:{background:"linear-gradient(135deg,"+C.surface+","+C.surface2+")"}},
+              ["#","Training Name","Type","Tools Required","Trigger","Inputs","Outputs"].map((h,i)=>e("th",{key:i,style:{padding:"12px 14px",textAlign:"left",fontSize:10,fontWeight:700,color:C.textDim,letterSpacing:"0.06em",borderBottom:"2px solid "+C.border,whiteSpace:"nowrap"}},h))
+            )),
+            e("tbody",null,data.trainingRows.map((row,ri)=>{
+              const tc=typeColors[row.type]||C.accent;
+              return e("tr",{key:ri,style:{borderBottom:"1px solid "+C.border,background:ri%2===0?C.bg:C.surface}},
+                e("td",{style:{padding:"12px 14px",verticalAlign:"top"}},e("div",{style:{width:24,height:24,borderRadius:6,background:tc+"12",border:"1px solid "+tc+"30",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:mono,fontSize:11,fontWeight:700,color:tc}},row.num)),
+                e("td",{style:{padding:"12px 14px",verticalAlign:"top",minWidth:160}},e("span",{style:{fontSize:12,fontWeight:600}},row.name)),
+                e("td",{style:{padding:"12px 14px",verticalAlign:"top",whiteSpace:"nowrap"}},e("span",{style:{padding:"3px 8px",borderRadius:4,background:tc+"12",color:tc,fontSize:10,fontWeight:600,border:"1px solid "+tc+"25"}},row.type)),
+                e("td",{style:{padding:"12px 14px",verticalAlign:"top",minWidth:160}},e("div",{style:{display:"flex",flexDirection:"column",gap:3}},row.tools.split(", ").map((t,ti)=>e("span",{key:ti,style:{fontSize:10,fontFamily:mono,color:C.textMid}},t)))),
+                e("td",{style:{padding:"12px 14px",verticalAlign:"top",minWidth:180}},e("div",{style:{padding:"5px 9px",borderRadius:5,background:C.warning+"08",border:"1px solid "+C.warning+"20",fontSize:10,color:C.textMid,lineHeight:1.5,fontFamily:mono}},row.trigger)),
+                e("td",{style:{padding:"12px 14px",verticalAlign:"top",minWidth:200,maxWidth:260}},e("div",{style:{fontSize:11,color:C.textMid,lineHeight:1.6}},row.inputs)),
+                e("td",{style:{padding:"12px 14px",verticalAlign:"top",minWidth:200,maxWidth:260}},e("div",{style:{fontSize:11,color:C.text,lineHeight:1.6}},row.outputs))
+              );
+            }))
+          )
+        )
+      )
+    );
+  }
+
+  function workflowsView() {
+    return e("div",{style:{animation:"slideIn 0.5s ease"}},
+      e("div",{style:{marginBottom:28}},
+        e("h2",{style:{fontSize:22,fontWeight:600,margin:"0 0 6px"}},"Workflow Configuration"),
+        e("p",{style:{fontSize:13,color:C.textDim,margin:0,maxWidth:720}},"Two Make.com scenarios: volume monitoring + call-ahead. Volume alerts run on a weekly schedule. Call-ahead runs on-demand from dispatch. No custom code.")
+      ),
+      e("div",{style:{display:"flex",flexDirection:"column",gap:10}},
+        data.scenarios.map((sc,i)=>{
+          const isActive=animPhase===i; const isExpanded=expandedScenario===sc.id;
+          return e("div",{key:sc.id},
+            e("div",{onClick:()=>setExpandedScenario(isExpanded?null:sc.id),style:{padding:"16px 20px",borderRadius:12,cursor:"pointer",background:isActive?C.accentDim:C.surface,border:"1px solid "+(isActive?C.accent:C.border),transition:"all 0.4s ease",position:"relative",overflow:"hidden",animation:isActive?"pulseGlow 2.5s infinite":"none"}},
+              isActive?e("div",{style:{position:"absolute",top:0,left:0,right:0,height:2,background:"linear-gradient(90deg,transparent,"+C.accent+",transparent)",backgroundSize:"200% 100%",animation:"dataFlow 1.5s linear infinite"}}):null,
+              e("div",{style:{display:"flex",alignItems:"center",gap:12}},
+                e("div",{style:{width:44,height:44,borderRadius:10,background:isActive?C.accent+"18":C.surface2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0,border:"1px solid "+(isActive?C.accent+"33":C.border)}},sc.icon),
+                e("div",{style:{flex:1}},
+                  e("div",{style:{display:"flex",alignItems:"center",gap:5,flexWrap:"wrap",marginBottom:3}},
+                    e("span",{style:{fontFamily:mono,fontSize:10,color:C.accent,background:C.accentDim,padding:"2px 6px",borderRadius:4,fontWeight:600}},sc.id),
+                    e("span",{style:{fontSize:13,fontWeight:600}},sc.name),
+                    sc.type==="hitl"?e("span",{style:{fontSize:9,padding:"2px 6px",borderRadius:4,background:C.warning+"15",color:C.warning,fontWeight:600}},"HITL GATE"):null,
+                    sc.claude?e("span",{style:{fontSize:9,padding:"2px 6px",borderRadius:4,background:C.purple+"12",color:C.purple,fontWeight:600}},"CLAUDE AI"):null,
+                    sc.template?e("span",{style:{fontSize:9,padding:"2px 6px",borderRadius:4,background:C.success+"12",color:C.success,fontWeight:600}},"📄 TEMPLATE"):null
+                  ),
+                  e("div",{style:{fontSize:11,color:C.textDim,lineHeight:1.4}},sc.purpose)
+                ),
+                e("div",{style:{textAlign:"right",flexShrink:0}},e("div",{style:{fontFamily:mono,fontSize:16,fontWeight:600,color:C.accent}},sc.modules),e("div",{style:{fontSize:9,color:C.textDim,letterSpacing:"0.04em"}},"MODULES")),
+                e("div",{style:{width:8,height:8,borderRadius:"50%",flexShrink:0,background:isActive?C.success:C.border,animation:isActive?"pulseDot 1.5s infinite":"none"}}),
+                e("div",{style:{fontSize:11,color:C.textDim,marginLeft:4}},isExpanded?"▲":"▼")
+              )
+            ),
+            isExpanded?e("div",{style:{margin:"6px 0 6px 0",padding:18,borderRadius:10,background:C.surface,border:"1px solid "+C.border,animation:"slideIn 0.3s ease"}},
+              e("div",{style:{fontSize:12,color:C.textMid,lineHeight:1.6,marginBottom:14}},sc.details),
+              e("div",{style:{display:"flex",gap:16,flexWrap:"wrap",marginBottom:14}},
+                e("div",null,e("div",{style:{fontSize:10,fontWeight:600,color:C.textDim,letterSpacing:"0.04em",marginBottom:4}},"TRIGGER"),e("div",{style:{fontSize:11,fontFamily:mono,padding:"4px 8px",background:C.surface2,borderRadius:4,border:"1px solid "+C.border}},sc.trigger)),
+                sc.frMap&&sc.frMap.length>0?e("div",null,e("div",{style:{fontSize:10,fontWeight:600,color:C.textDim,letterSpacing:"0.04em",marginBottom:4}},"MAPS TO"),e("div",{style:{display:"flex",gap:4,flexWrap:"wrap"}},sc.frMap.map(fr=>e("span",{key:fr,style:{fontSize:10,padding:"3px 7px",borderRadius:4,background:C.accentDim,color:C.accent,fontWeight:500}},fr)))):null
+              ),
+              e("div",{style:{fontSize:10,fontWeight:600,color:C.textDim,letterSpacing:"0.04em",marginBottom:6}},"MODULE SEQUENCE"),
+              e("div",{style:{display:"flex",flexDirection:"column",gap:4,marginBottom:sc.template?16:0}},
+                sc.moduleList.map((m,j)=>e("div",{key:j,style:{display:"flex",alignItems:"center",gap:8}},e("span",{style:{fontFamily:mono,fontSize:9,color:C.accent,fontWeight:600,minWidth:16}},j+1),e("span",{style:{fontSize:10,padding:"4px 10px",borderRadius:4,background:C.bg,border:"1px solid "+C.border,color:C.textMid}},m)))
+              ),
+              sc.template?e("div",{style:{padding:"14px 18px",borderRadius:8,background:C.success+"06",border:"1px solid "+C.success+"20"}},
+                e("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:10}},e("span",{style:{fontSize:16}},"📄"),e("div",null,e("div",{style:{fontSize:12,fontWeight:600,color:C.success}},sc.template.name),e("div",{style:{fontSize:11,color:C.textMid}},sc.template.purpose))),
+                e("div",{style:{fontSize:10,fontWeight:600,color:C.textDim,letterSpacing:"0.04em",marginBottom:6}},"MERGE TAGS"),
+                e("div",{style:{display:"flex",gap:5,flexWrap:"wrap"}},sc.template.mergeTags.map(tag=>e("span",{key:tag,style:{fontFamily:mono,fontSize:10,padding:"3px 8px",borderRadius:4,background:C.purple+"0A",color:C.purple,border:"1px solid "+C.purple+"15"}},`{{${tag}}}`)))
+              ):null
+            ):null,
+            i<data.scenarios.length-1?e("div",{style:{display:"flex",alignItems:"center",padding:"4px 0 4px 28px",gap:10}},
+              e("div",{style:{width:20,height:1,background:"repeating-linear-gradient(90deg,"+C.warning+" 0px,"+C.warning+" 4px,transparent 4px,transparent 8px)"}}),
+              e("div",{style:{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",borderRadius:16,background:C.warning+"0A",border:"1px dashed "+C.warning+"44"}},
+                e("span",{style:{fontSize:11}},"✅"),
+                e("span",{style:{fontSize:10,fontWeight:500,color:C.warning}},i===0?"Leadership Reviews Volume Alert":"Dispatch Triggers Call-Ahead")
+              )
+            ):null
+          );
+        })
+      ),
+      // Output chain
+      e("div",{style:{marginTop:24,padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.accent,letterSpacing:"0.04em",marginBottom:14}},"OUTPUT CHAIN"),
+        e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(200px, 1fr))",gap:10}},
+          [{scenario:"SS-01",outputs:["HTML Alert Report","Severity Classifications","Recommended Actions"],color:C.accent},{scenario:"SS-02",outputs:["Patient Confirmation Call","Readiness Status","Reschedule Handling"],color:C.orange}].map(chain=>
+            e("div",{key:chain.scenario,style:{padding:14,borderRadius:8,background:C.bg,border:"1px solid "+C.border}},
+              e("div",{style:{fontFamily:mono,fontSize:11,fontWeight:600,color:chain.color,marginBottom:8}},chain.scenario),
+              chain.outputs.map((o,j)=>e("div",{key:j,style:{display:"flex",alignItems:"center",gap:6,fontSize:11,color:C.textMid,marginBottom:3}},e("div",{style:{width:4,height:4,borderRadius:"50%",background:chain.color,flexShrink:0}}),o))
+            )
+          )
+        )
+      )
+    );
+  }
+
+  function configurationView() {
+    return e("div",{style:{animation:"slideIn 0.5s ease"}},
+      e("div",{style:{marginBottom:28}},
+        e("h2",{style:{fontSize:22,fontWeight:600,margin:"0 0 6px"}},"Instruction Detail"),
+        e("p",{style:{fontSize:13,color:C.textDim,margin:0,maxWidth:720}},"Everything Claude. Model selection, HTTP call settings, system prompt rules, the full prompt text, conditional logic per workflow, and all JSON schemas.")
+      ),
+      e("div",{style:{padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border,marginBottom:16}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.accent,letterSpacing:"0.04em",marginBottom:14}},"MODEL SELECTION & HTTP SETTINGS"),
+        e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(200px, 1fr))",gap:10,marginBottom:14}},
+          [{label:"Model",value:"gpt-4.1"},{label:"Variable",value:"{{SS_OPENAI_MODEL}}"},{label:"Method",value:"POST"},{label:"URL",value:"api.openai.com/v1/chat/completions"},{label:"Authorization",value:"Bearer {{SS_OPENAI_KEY}}"},{label:"content-type",value:"application/json"}].map(item=>
+            e("div",{key:item.label,style:{padding:"10px 14px",borderRadius:8,background:C.bg,border:"1px solid "+C.border}},
+              e("div",{style:{fontSize:10,color:C.textDim,fontWeight:500,letterSpacing:"0.04em",marginBottom:3}},item.label),
+              e("div",{style:{fontSize:12,fontFamily:mono,fontWeight:500}},item.value)
+            )
+          )
+        ),
+        e("div",{style:{padding:"10px 14px",borderRadius:8,background:C.warning+"08",border:"1px solid "+C.warning+"20",fontSize:11,color:C.textMid}},"💡 Store model string as Make.com variable SS_OPENAI_MODEL. Update the model across all scenarios from one place. Never hardcode the model string inside HTTP module bodies.")
+      ),
+      e("div",{style:{padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border,marginBottom:16}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.accent,letterSpacing:"0.04em",marginBottom:14}},"MAX_TOKENS PER CALL TYPE"),
+        e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(180px, 1fr))",gap:8}},
+          [{workflow:"SS-01: Volume Analysis",tokens:"4000",reason:"Full facility volume data + HTML report generation"},{workflow:"SS-02: Call-Ahead",tokens:"4000",reason:"Patient trip data retrieval + Retell API call"}].map(item=>
+            e("div",{key:item.workflow,style:{padding:"12px 14px",borderRadius:8,background:C.bg,border:"1px solid "+C.border}},
+              e("div",{style:{fontFamily:mono,fontSize:11,fontWeight:600,color:C.purple,marginBottom:4}},item.tokens+" tokens"),
+              e("div",{style:{fontSize:11,fontWeight:600,marginBottom:3}},item.workflow),
+              e("div",{style:{fontSize:10,color:C.textDim}},item.reason)
+            )
+          )
+        )
+      ),
+      e("div",{style:{fontSize:12,fontWeight:600,color:C.textDim,letterSpacing:"0.06em",marginBottom:12,textTransform:"uppercase"}},"System Prompt: SS_VOLUME_V1"),
+      e("div",{style:{display:"flex",flexDirection:"column",gap:8,marginBottom:16}},
+        data.systemPromptRules.map((rule,i)=>
+          e("div",{key:i,style:{display:"flex",alignItems:"flex-start",gap:14,padding:"14px 18px",borderRadius:10,background:C.surface,border:"1px solid "+C.border}},
+            e("div",{style:{width:28,height:28,borderRadius:7,flexShrink:0,background:rule.color+"12",border:"1px solid "+rule.color+"25",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:mono,fontSize:11,fontWeight:700,color:rule.color}},rule.num),
+            e("div",null,e("div",{style:{fontSize:12,fontWeight:600,marginBottom:2}},rule.title),e("div",{style:{fontSize:11,color:C.textMid,lineHeight:1.5}},rule.desc))
+          )
+        )
+      ),
+      // Prompt dropdown
+      e("div",{style:{borderRadius:10,border:"1px solid "+C.purple+"40",overflow:"hidden",marginBottom:20}},
+        e("div",{onClick:()=>setPromptOpen(o=>!o),style:{padding:"14px 18px",cursor:"pointer",display:"flex",alignItems:"center",gap:12,background:promptOpen?C.purple+"08":C.surface,borderBottom:promptOpen?"1px solid "+C.purple+"25":"none",transition:"background 0.2s"}},
+          e("div",{style:{width:32,height:32,borderRadius:8,background:C.purple+"14",border:"1px solid "+C.purple+"30",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,flexShrink:0}},"💬"),
+          e("div",{style:{flex:1}},
+            e("div",{style:{fontSize:13,fontWeight:600,color:promptOpen?C.purple:C.text}},"SS_VOLUME_V1 — Full System Prompt"),
+            e("div",{style:{fontSize:11,color:C.textDim,marginTop:2}},"The exact prompt text used as the system message in the OpenAI call (SS-01)")
+          ),
+          e("div",{style:{display:"flex",alignItems:"center",gap:8}},
+            e("span",{style:{fontSize:10,padding:"2px 8px",borderRadius:4,background:C.teal+"12",color:C.teal,fontWeight:600,border:"1px solid "+C.teal+"25"}},"6 RULES"),
+            e("div",{style:{fontSize:14,color:promptOpen?C.purple:C.textDim,transition:"transform 0.2s",transform:promptOpen?"rotate(180deg)":"rotate(0deg)"}},"▼")
+          )
+        ),
+        promptOpen?e("div",{style:{background:C.bg,animation:"slideIn 0.25s ease"}},
+          e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 18px",background:C.surface2,borderBottom:"1px solid "+C.border}},
+            e("span",{style:{fontSize:10,fontFamily:mono,color:C.textDim}},"system · SS_VOLUME_V1 · applied as system message in OpenAI HTTP module call"),
+            e("button",{onClick:()=>{navigator.clipboard.writeText(data.systemPromptText).then(()=>{setPromptCopied(true);setTimeout(()=>setPromptCopied(false),2000);});},style:{fontSize:11,padding:"5px 12px",borderRadius:6,cursor:"pointer",fontFamily:"'DM Sans', sans-serif",fontWeight:600,transition:"all 0.2s",border:"1px solid "+(promptCopied?C.success+"60":C.border),background:promptCopied?C.success+"10":C.bg,color:promptCopied?C.success:C.textMid}},promptCopied?"✓ Copied!":"📋 Copy Prompt")
+          ),
+          e("div",{style:{padding:"18px 22px"}},
+            data.systemPromptText.split("\n\n").map((block,bi)=>{
+              const isRule=/^\d\./.test(block.trim());
+              const ruleColors=[C.danger,C.warning,C.accent,C.purple,C.success,C.teal];
+              if(isRule){
+                const ruleNum=parseInt(block.trim()[0])-1;
+                const color=ruleColors[ruleNum]||C.accent;
+                const colonIdx=block.indexOf(":");
+                const titleText=block.substring(0,colonIdx).trim();
+                const bodyText=block.substring(colonIdx+1).trim();
+                return e("div",{key:bi,style:{display:"flex",gap:14,padding:"12px 16px",borderRadius:8,marginBottom:8,background:color+"05",border:"1px solid "+color+"20"}},
+                  e("div",{style:{width:26,height:26,borderRadius:6,flexShrink:0,background:color+"14",border:"1px solid "+color+"30",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:mono,fontSize:11,fontWeight:700,color:color}},ruleNum+1),
+                  e("div",null,
+                    e("div",{style:{fontSize:12,fontWeight:700,color:color,marginBottom:3,letterSpacing:"0.02em"}},titleText.replace(/^\d\.\s*/,"")),
+                    e("div",{style:{fontSize:12,color:C.textMid,lineHeight:1.6,fontFamily:mono,whiteSpace:"pre-wrap"}},bodyText)
+                  )
+                );
+              }
+              return e("div",{key:bi,style:{padding:"10px 14px",borderRadius:8,background:C.surface,border:"1px solid "+C.border,marginBottom:12,fontSize:12,color:C.text,fontFamily:mono,lineHeight:1.6,fontStyle:"italic"}},block);
+            })
+          ),
+          e("div",{style:{margin:"0 18px 18px",padding:"10px 14px",borderRadius:8,background:C.warning+"08",border:"1px solid "+C.warning+"22",fontSize:11,color:C.textMid,lineHeight:1.5}},
+            e("span",{style:{fontWeight:600,color:C.warning}},"⚠️ Usage: "),
+            `Paste this verbatim as the "system" field in the HTTP module body. Store as a Make.com team variable `,
+            e("span",{style:{fontFamily:mono,fontSize:10,color:C.purple}},"SS_VOLUME_V1"),
+            " and reference with ",
+            e("span",{style:{fontFamily:mono,fontSize:10,color:C.purple}},"{{SS_VOLUME_V1}}"),
+            " to keep it consistent across scenarios."
+          )
+        ):null
+      ),
+      // JSON Schemas
+      e("div",{style:{padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.accent,letterSpacing:"0.04em",marginBottom:14}},"JSON SCHEMAS (STRUCTURED OUTPUTS)"),
+        e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(260px, 1fr))",gap:10}},
+          data.jsonSchemas.map(schema=>
+            e("div",{key:schema.name,style:{padding:16,borderRadius:8,background:C.bg,border:"1px solid "+C.border}},
+              e("div",{style:{fontFamily:mono,fontSize:13,fontWeight:600,color:C.purple,marginBottom:4}},schema.name),
+              e("div",{style:{fontSize:11,color:C.textMid,marginBottom:10}},schema.desc),
+              e("div",{style:{display:"flex",gap:6,marginBottom:8,flexWrap:"wrap"}},
+                e("span",{style:{fontSize:10,padding:"2px 6px",borderRadius:3,background:C.surface2,color:C.textDim,fontFamily:mono}},schema.fields+" fields"),
+                e("span",{style:{fontSize:10,padding:"2px 6px",borderRadius:3,background:C.accentDim,color:C.accent,fontFamily:mono}},"Used in "+schema.used)
+              ),
+              schema.arrays&&e("div",{style:{display:"flex",gap:4,flexWrap:"wrap"}},schema.arrays.map(a=>e("span",{key:a,style:{fontSize:9,padding:"2px 6px",borderRadius:3,background:C.purple+"0A",color:C.purple,fontFamily:mono}},a+"[]")))
+            )
+          )
+        )
+      )
+    );
+  }
+
+  function controlView() {
+    return e("div",{style:{animation:"slideIn 0.5s ease"}},
+      e("div",{style:{marginBottom:28}},
+        e("h2",{style:{fontSize:22,fontWeight:600,margin:"0 0 6px"}},"Control"),
+        e("p",{style:{fontSize:13,color:C.textDim,margin:0,maxWidth:720}},"Error handling, logging, status tracking, permissions, and system guardrails.")
+      ),
+      e("div",{style:{padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border,marginBottom:16}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.accent,letterSpacing:"0.04em",marginBottom:14}},"STATUS FILE PER VENDOR/SCENARIO"),
+        e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(180px, 1fr))",gap:6}},
+          ["CD01","CD02","CD03"].map(sc=>e("div",{key:sc,style:{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:6,background:C.bg,border:"1px solid "+C.border}},e("div",{style:{width:6,height:6,borderRadius:"50%",background:C.success,flexShrink:0}}),e("span",{style:{fontFamily:mono,fontSize:11,color:C.textMid}},sc+"_{{vendor}}_status.json")))
+        ),
+        e("div",{style:{marginTop:10,fontSize:11,color:C.textDim,fontFamily:mono,padding:"8px 12px",background:C.surface2,borderRadius:6}},'{"last_run_at":"<timestamp>","status":"success","last_error":null}')
+      ),
+      e("div",{style:{padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border,marginBottom:16}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.orange,letterSpacing:"0.04em",marginBottom:14}},"ERROR HANDLING MATRIX"),
+        e("div",{style:{display:"flex",flexDirection:"column",gap:8}},
+          data.errorHandling.map((err,i)=>e("div",{key:i,style:{padding:"14px 16px",borderRadius:8,background:C.bg,border:"1px solid "+(err.severity==="danger"?C.danger+"30":C.warning+"30")}},
+            e("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:6}},
+              e("div",{style:{width:8,height:8,borderRadius:"50%",background:err.severity==="danger"?C.danger:C.warning,flexShrink:0}}),
+              e("span",{style:{fontSize:12,fontWeight:600}},err.trigger),
+              e("span",{style:{fontSize:9,padding:"2px 6px",borderRadius:4,background:err.severity==="danger"?C.danger+"12":C.warning+"12",color:err.severity==="danger"?C.danger:C.warning,fontWeight:600,marginLeft:"auto"}},err.severity.toUpperCase())
+            ),
+            e("div",{style:{fontSize:11,color:C.textMid,lineHeight:1.5,paddingLeft:16}},err.response)
+          ))
+        )
+      ),
+      e("div",{style:{padding:20,borderRadius:12,background:C.danger+"06",border:"1px solid "+C.danger+"20",marginBottom:16}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.danger,letterSpacing:"0.04em",marginBottom:12}},"SYSTEM GUARDRAILS (NON-NEGOTIABLE)"),
+        e("div",{style:{display:"flex",flexDirection:"column",gap:8}},
+          data.guardrails.map((g,i)=>e("div",{key:i,style:{display:"flex",alignItems:"flex-start",gap:8,fontSize:12,color:C.textMid,lineHeight:1.5}},e("span",{style:{color:C.danger,flexShrink:0,fontWeight:700}},"×"),g))
+        )
+      ),
+      e("div",{style:{padding:20,borderRadius:12,background:C.surface,border:"1px solid "+C.border}},
+        e("div",{style:{fontSize:12,fontWeight:600,color:C.accent,letterSpacing:"0.04em",marginBottom:14}},"PERMISSIONS & ACCESS CONTROL"),
+        e("div",{style:{display:"flex",flexDirection:"column",gap:8}},
+          [{area:"Google Sheets Access",level:"Read / Write",scope:"Service account must have read access to volume tracking and trip schedule sheets.",icon:"📂",color:C.teal},{area:"OpenAI API",level:"API Key (secrets)",scope:"Store as SS_OPENAI_KEY in Make.com team variables. Monitor usage and rotate if team changes.",icon:"🧠",color:C.purple},{area:"Make.com Team Workspace",level:"Admin (build) / Operator (run)",scope:"Scenario builders need admin access. Daily operators only need run permissions.",icon:"⚙️",color:C.accent},{area:"Retell AI",level:"API Key",scope:"Store as Make.com variable. Retell AI call minutes. Monitor usage during high-volume dispatch periods.",icon:"🔄",color:C.orange},{area:"Microsoft 365 Email",level:"Post permissions",scope:"Service account must have send permissions for alert delivery to SS_ALERT_RECIPIENTS.",icon:"💬",color:C.purple}].map((perm,i)=>
+            e("div",{key:i,style:{display:"flex",alignItems:"center",gap:12,padding:"12px 16px",borderRadius:8,background:C.bg,border:"1px solid "+C.border}},
+              e("div",{style:{width:36,height:36,borderRadius:8,background:perm.color+"12",border:"1px solid "+perm.color+"25",display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,flexShrink:0}},perm.icon),
+              e("div",{style:{flex:1}},
+                e("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:2}},e("span",{style:{fontSize:12,fontWeight:600}},perm.area),e("span",{style:{fontSize:9,padding:"2px 6px",borderRadius:4,background:perm.color+"12",color:perm.color,fontWeight:600}},perm.level)),
+                e("div",{style:{fontSize:11,color:C.textDim}},perm.scope)
+              )
+            )
+          )
+        )
+      )
+    );
+  }
+
+  function bpView(bpData, expandedState, setExpandedState, expandedItemState, setExpandedItemState) {
+    return e("div",{style:{display:"flex",flexDirection:"column",gap:10}},
+      bpData.map((cat,ci)=>{
+        const catOpen=!!expandedState[ci];
+        return e("div",{key:ci,style:{borderRadius:12,border:"1px solid "+(catOpen?cat.color+"44":C.border),overflow:"hidden"}},
+          e("div",{onClick:()=>setExpandedState(p=>({...p,[ci]:!p[ci]})),style:{padding:"16px 20px",background:catOpen?cat.color+"06":C.surface,cursor:"pointer",display:"flex",alignItems:"center",gap:12}},
+            e("div",{style:{width:40,height:40,borderRadius:10,background:cat.color+"12",border:"1px solid "+cat.color+"25",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}},cat.icon),
+            e("div",{style:{flex:1}},e("div",{style:{fontSize:14,fontWeight:600,color:catOpen?cat.color:C.text}},cat.category),e("div",{style:{fontSize:11,color:C.textDim}},cat.items.filter(x=>x.type==="do").length+" do / "+cat.items.filter(x=>x.type==="dont").length+" don't")),
+            e("div",{style:{display:"flex",gap:6,alignItems:"center"}},
+              e("div",{style:{width:20,height:20,borderRadius:"50%",background:C.success+"12",border:"1px solid "+C.success+"30",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,color:C.success}},cat.items.filter(x=>x.type==="do").length),
+              e("div",{style:{width:20,height:20,borderRadius:"50%",background:C.danger+"12",border:"1px solid "+C.danger+"30",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,color:C.danger}},cat.items.filter(x=>x.type==="dont").length),
+              e("div",{style:{fontSize:14,color:catOpen?cat.color:C.textDim,marginLeft:6,transition:"transform 0.2s",transform:catOpen?"rotate(180deg)":"rotate(0deg)"}},"▼")
+            )
+          ),
+          catOpen?e("div",{style:{padding:"0 16px 16px",background:C.bg,display:"flex",flexDirection:"column",gap:6,animation:"slideIn 0.25s ease"}},
+            cat.items.map((item,ii)=>{
+              const itemKey=ci+"-"+ii; const itemOpen=!!expandedItemState[itemKey]; const isDo=item.type==="do";
+              return e("div",{key:ii,style:{borderRadius:8,border:"1px solid "+(isDo?C.success+"25":C.danger+"25"),overflow:"hidden",marginTop:ii===0?12:0}},
+                e("div",{onClick:()=>setExpandedItemState(p=>({...p,[itemKey]:!p[itemKey]})),style:{padding:"11px 14px",cursor:"pointer",display:"flex",alignItems:"center",gap:10,background:isDo?C.success+"04":C.danger+"04"}},
+                  e("div",{style:{width:22,height:22,borderRadius:6,flexShrink:0,background:isDo?C.success+"15":C.danger+"15",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:700,color:isDo?C.success:C.danger}},isDo?"✓":"×"),
+                  e("span",{style:{fontSize:12,fontWeight:500,flex:1}},item.label),
+                  e("span",{style:{fontSize:11,color:C.textDim}},itemOpen?"▲":"▼")
+                ),
+                itemOpen?e("div",{style:{padding:"10px 14px 12px 46px",background:C.bg,fontSize:12,color:C.textMid,lineHeight:1.6,borderTop:"1px solid "+C.border,animation:"fadeIn 0.2s ease"}},item.detail):null
+              );
+            })
+          ):null
+        );
+      })
+    );
+  }
+
+  function bestPracticesView() {
+    return e("div",{style:{animation:"slideIn 0.5s ease"}},
+      e("div",{style:{marginBottom:28}},e("h2",{style:{fontSize:22,fontWeight:600,margin:"0 0 6px"}},"Best Practices"),e("p",{style:{fontSize:13,color:C.textDim,margin:0,maxWidth:720}},"Operational and build guidance for this system. Click a category, then each item for full detail.")),
+      e("div",{style:{marginBottom:20}},
+        e("div",{style:{fontSize:13,fontWeight:600,color:C.accent,marginBottom:10,textTransform:"uppercase",letterSpacing:"0.05em"}},"Operational"),
+        bpView(data.operationalBP,expandedBP,setExpandedBP,expandedBPItem,setExpandedBPItem)
+      ),
+      e("div",{style:{marginBottom:20}},
+        e("div",{style:{fontSize:13,fontWeight:600,color:C.purple,marginBottom:10,textTransform:"uppercase",letterSpacing:"0.05em"}},"Build"),
+        bpView(data.buildBP,expandedBuildBP,setExpandedBuildBP,expandedBuildBPItem,setExpandedBuildBPItem)
+      )
+    );
+  }
+
+  function knowledgeView() {
+    return e("div",{style:{animation:"slideIn 0.5s ease"}},
+      e("div",{style:{marginBottom:28}},
+        e("h2",{style:{fontSize:22,fontWeight:600,margin:"0 0 6px"}},"Knowledge Configuration"),
+        e("p",{style:{fontSize:13,color:C.textDim,margin:0,maxWidth:720,lineHeight:1.6}},"Detailed view of each skill training. Click any training to expand its full specification — triggers, inputs, outputs, tools, and implementation notes.")
+      ),
+      e("div",{style:{display:"flex",flexDirection:"column",gap:10}},
+        data.trainingRows.map((row,ri) => {
+          const isExp = expandedKnowledge === ri;
+          const typeColors = {Workflow:C.accent,Knowledge:C.purple,Instructions:C.teal};
+          const tc = typeColors[row.type] || C.accent;
+          return e("div",{key:ri},
+            e("div",{onClick:()=>setExpandedKnowledge(isExp?null:ri),style:{padding:"16px 20px",borderRadius:12,cursor:"pointer",background:isExp?tc+"06":C.surface,border:"1px solid "+(isExp?tc+"44":C.border),transition:"all 0.3s ease"}},
+              e("div",{style:{display:"flex",alignItems:"center",gap:12}},
+                e("div",{style:{width:36,height:36,borderRadius:8,background:tc+"14",border:"1px solid "+tc+"30",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:mono,fontSize:14,fontWeight:700,color:tc,flexShrink:0}},row.num),
+                e("div",{style:{flex:1}},
+                  e("div",{style:{fontSize:14,fontWeight:600,marginBottom:2}},row.name),
+                  e("div",{style:{display:"flex",gap:6,alignItems:"center"}},
+                    e("span",{style:{fontSize:10,padding:"2px 8px",borderRadius:4,background:tc+"12",color:tc,fontWeight:600,border:"1px solid "+tc+"25"}},row.type),
+                    e("span",{style:{fontSize:10,color:C.textDim}},row.tools)
+                  )
+                ),
+                e("div",{style:{fontSize:12,color:C.textDim,flexShrink:0}},isExp?"▲":"▼")
+              )
+            ),
+            isExp?e("div",{style:{margin:"6px 0",padding:20,borderRadius:10,background:C.bg,border:"1px solid "+C.border,animation:"slideIn 0.3s ease"}},
+              // Trigger
+              e("div",{style:{marginBottom:16}},
+                e("div",{style:{fontSize:10,fontWeight:700,color:C.warning,letterSpacing:"0.06em",marginBottom:6,textTransform:"uppercase"}},"Trigger"),
+                e("div",{style:{padding:"8px 12px",borderRadius:6,background:C.warning+"08",border:"1px solid "+C.warning+"20",fontFamily:mono,fontSize:11,color:C.textMid,lineHeight:1.5}},row.trigger)
+              ),
+              // Inputs
+              e("div",{style:{marginBottom:16}},
+                e("div",{style:{fontSize:10,fontWeight:700,color:C.accent,letterSpacing:"0.06em",marginBottom:6,textTransform:"uppercase"}},"Inputs"),
+                e("div",{style:{padding:"10px 14px",borderRadius:6,background:C.accent+"06",border:"1px solid "+C.accent+"15",fontSize:11,color:C.textMid,lineHeight:1.7}},row.inputs)
+              ),
+              // Outputs
+              e("div",{style:{marginBottom:0}},
+                e("div",{style:{fontSize:10,fontWeight:700,color:C.success,letterSpacing:"0.06em",marginBottom:6,textTransform:"uppercase"}},"Outputs"),
+                e("div",{style:{padding:"10px 14px",borderRadius:6,background:C.success+"06",border:"1px solid "+C.success+"15",fontSize:11,color:C.text,lineHeight:1.7}},row.outputs)
+              )
+            ):null
+          );
+        })
+      )
+    );
+  }
+
+  const viewMap={overview:overviewView,technology:technologyView,training:trainingView,workflows:workflowsView,configuration:configurationView,control:controlView,bestpractices:bestPracticesView,knowledge:knowledgeView};
+  const content=(viewMap[activeView]||overviewView)();
+
+  return e("div",{style:{display:"flex",minHeight:"100vh"}},
+    editorPanel(),
+    e("div",{style:{flex:1,minHeight:"100vh",background:C.bg,position:"relative",transition:"margin-left 0.3s ease",marginLeft:panelOpen?380:0}},
+      e("div",{style:{position:"fixed",inset:0,pointerEvents:"none",zIndex:0,backgroundImage:"linear-gradient("+C.border+"33 1px, transparent 1px), linear-gradient(90deg, "+C.border+"33 1px, transparent 1px)",backgroundSize:"60px 60px"}}),
+      e("div",{style:{position:"fixed",inset:0,pointerEvents:"none",zIndex:0}},
+        Array.from({length:12},(_,i)=>e("div",{key:i,style:{position:"absolute",width:2,height:2,borderRadius:"50%",background:C.accent,opacity:0,left:(Math.random()*100)+"%",top:"100%",animation:"floatUp 10s "+(i*0.9)+"s infinite ease-out"}}))
+      ),
+      e("header",{style:{position:"relative",zIndex:10,padding:"20px 28px 16px",borderBottom:"1px solid "+C.border,background:"linear-gradient(180deg,"+C.surface+" 0%,"+C.bg+" 100%)"}},
+        e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10}},
+          e("div",{style:{display:"flex",alignItems:"center",gap:12}},
+            !panelOpen?e("button",{onClick:()=>setPanelOpen(true),title:"Open Editor",style:{width:32,height:32,borderRadius:6,border:"1px solid "+C.border,background:C.surface,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,color:C.accent,flexShrink:0,transition:"all 0.2s"}},"✏️"):null,
+            e("div",{style:{display:"flex",alignItems:"baseline",gap:4}},e("span",{style:{fontSize:20,fontWeight:700,color:C.logo,letterSpacing:"-0.02em"}},"MANAGE"),e("span",{style:{fontSize:20,fontWeight:700,color:C.accent,letterSpacing:"-0.02em"}},"AI")),
+            e("div",{style:{width:1,height:20,background:C.border}}),
+            e("div",null,
+              e("div",{style:{fontSize:12,fontWeight:600}},data.clientName+" — "+data.solutionName),
+              e("div",{style:{fontSize:9,color:C.textDim,marginTop:1,fontFamily:mono}},"Skillset Manual v"+data.version+" · "+data.stack)
+            )
+          ),
+          e("div",{style:{display:"flex",gap:2,background:C.surface2,borderRadius:8,padding:3,border:"1px solid "+C.border,flexWrap:"wrap"}},views.map(v=>navBtn(v)))
+        )
+      ),
+      e("main",{style:{position:"relative",zIndex:5,padding:"30px 28px",maxWidth:1400,margin:"0 auto"}},content),
+      e("footer",{style:{position:"relative",zIndex:5,padding:"16px 28px",borderTop:"1px solid "+C.border,display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10}},
+        e("div",{style:{fontSize:11,color:C.textDim}},e("span",{style:{color:C.logo}},"MANAGE"),e("span",{style:{color:C.accent}},"AI"),e("span",{style:{marginLeft:8}},"· "+data.solutionName+" Skillset Manual v"+data.version+" · February 2026")),
+        e("div",{style:{fontSize:10,color:C.textDim,fontFamily:mono}},"CONFIDENTIAL — "+data.confidentialLine)
+      )
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(e(App));
+</script>
+</body>
+</html>
