@@ -191,8 +191,8 @@ function App() {
   const [saveStatus, setSaveStatus] = useState(null);
   const [loadStatus, setLoadStatus] = useState(null);
   const [manualId, setManualId] = useState(null);
-  const sbUrl = "";
-  const sbKey = "";
+  const sbUrl = "https://hdwjzjubtngrzfgtdpzy.supabase.co";
+  const sbKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhkd2p6anVidG5ncnpmZ3RkcHp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwNzcxMTQsImV4cCI6MjA4NzY1MzExNH0.NRUcaqzCyw4xVP1ILBER1X4fHN9JgJqzaC-knMpXs9s";
 
   useEffect(() => {
     const i = setInterval(() => setAnimPhase(p => (p+1) % 3), 2800);
